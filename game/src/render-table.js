@@ -4,10 +4,27 @@
 // Cards are legible at thumbnail size: cost top-left, power bottom-right,
 // suit told apart by glyph, colour and shape, rarity by frame.
 
-import { SUITS, LANES, comboLabel, lanePower } from './card-pool.js';
+import { SUITS, LANES, KEYWORDS, comboLabel, lanePower } from './card-pool.js';
 import { captainIntent } from './captain-ai.js';
 
 const $ = (id) => document.getElementById(id);
+
+// A tiny painted scene per suit, drawn as inline SVG: layered peaks for
+// Mountain, wave bands for Water, gust ribbons for Wind, flame tongues
+// for Fire — each card face is a picture, not just a glyph on a colour.
+const SUIT_SCENE = {
+  mountain: '<polygon points="0,44 26,8 48,44" fill="#ffffff38"/><polygon points="30,44 58,2 88,44" fill="#00000030"/>' +
+    '<polygon points="50,12 58,2 67,13 61,9 58,15 54,9" fill="#fff"/><circle cx="14" cy="10" r="5" fill="#ffe9b0"/>',
+  water: '<path d="M0 30 Q12 20 24 30 T48 30 T72 30 T96 30 V46 H0 Z" fill="#ffffff30"/>' +
+    '<path d="M0 38 Q12 29 24 38 T48 38 T72 38 T96 38 V46 H0 Z" fill="#00000030"/><circle cx="76" cy="10" r="6" fill="#eaf6ff"/>',
+  wind: '<path d="M4 14 Q40 4 66 14 Q84 21 74 30 Q66 37 60 30" fill="none" stroke="#ffffff70" stroke-width="4" stroke-linecap="round"/>' +
+    '<path d="M2 32 Q34 24 58 32" fill="none" stroke="#00000035" stroke-width="4" stroke-linecap="round"/>' +
+    '<polygon points="12,46 26,28 40,46" fill="#00000028"/><polygon points="52,46 68,24 86,46" fill="#ffffff26"/>',
+  fire: '<path d="M48 2 Q62 20 58 34 Q55 44 48 44 Q41 44 38 34 Q34 20 48 2Z" fill="#ffd166aa"/>' +
+    '<path d="M22 16 Q32 28 29 40 Q27 46 22 46 Q17 46 15 39 Q13 28 22 16Z" fill="#ffffff40"/>' +
+    '<path d="M74 14 Q84 27 81 39 Q79 46 74 46 Q69 46 67 38 Q65 27 74 14Z" fill="#00000030"/>' +
+    '<circle cx="30" cy="8" r="2.4" fill="#ffe9b0"/><circle cx="66" cy="6" r="2" fill="#ffe9b0"/>',
+};
 
 export function cardElement(card, opts = {}) {
   const el = document.createElement('div');
@@ -15,15 +32,21 @@ export function cardElement(card, opts = {}) {
     (opts.small ? ' small' : '') + (opts.dealt ? ' dealt' : '');
   el.dataset.suit = card.suit;
   const fav = opts.lane !== undefined && card.suit === LANES[opts.lane].favoured;
-  const shownPower = card.power + card.bonus + (fav ? 2 : 0);
+  const sky = opts.weather && opts.weather.suit === card.suit;
+  const shownPower = card.power + card.bonus + (fav ? 2 : 0) + (sky ? 1 : 0);
+  const keyword = KEYWORDS[card.ability];
   el.innerHTML =
     (opts.key ? '<div class="key">' + opts.key + '</div>' : '') +
     '<div class="cost" title="Energy cost">' + card.cost + '</div>' +
-    '<div class="art"><span class="suit">' + SUITS[card.suit].glyph + '</span>' +
+    '<div class="art"><svg viewBox="0 0 96 46" preserveAspectRatio="none" aria-hidden="true">' +
+    SUIT_SCENE[card.suit] + '</svg>' +
+    '<span class="suit">' + SUITS[card.suit].glyph + '</span>' +
     '<span class="shape">' + SUITS[card.suit].shape + ' ' + SUITS[card.suit].label + '</span></div>' +
     '<div class="cname">' + card.name + '</div>' +
+    (keyword ? '<div class="keyword kw-' + card.ability + '">' + keyword + '</div>' : '') +
     '<div class="ability">' + card.text + '</div>' +
     (fav ? '<div class="favtag">★ +2 lane</div>' : '') +
+    (sky ? '<div class="skytag">☁ +1 sky</div>' : '') +
     '<div class="power" title="Power">' + shownPower + '</div>';
   el.title = card.name + ' — ' + SUITS[card.suit].label + ', cost ' + card.cost +
     ', power ' + card.power + ', ' + card.rarity + '. ' + card.text;
@@ -48,9 +71,20 @@ function lifeBar(fillEl, textEl, fighter) {
   textEl.textContent = '♥ ' + Math.max(0, fighter.hp) + ' / ' + fighter.maxHp + ' life';
 }
 
+function clashDamage(winnerCards, loserCards, diff) {
+  const cap = winnerCards.some((c) => c.ability === 'pierce') ? 4 : 3;
+  let dmg = Math.min(cap, diff);
+  if (loserCards.some((c) => c.ability === 'guard')) dmg = Math.max(0, dmg - 1);
+  return dmg;
+}
+
 function laneElement(state, lane, i, onLaneClick) {
-  const pPow = lanePower(lane.player, i);
-  const ePow = lanePower(lane.enemy, i);
+  const pPow = lanePower(lane.player, i, state.weather);
+  const ePow = lanePower(lane.enemy, i, state.weather);
+  const selected = state.selected !== null && state.phase === 'player'
+    ? state.player.hand.find((c) => c.id === state.selected) : null;
+  const projected = selected && lane.player.length < 3
+    ? lanePower([...lane.player, selected], i, state.weather) : null;
   const div = document.createElement('div');
   div.className = 'lane' +
     (state.selected !== null && state.phase === 'player' ? ' targetable' : '') +
@@ -64,18 +98,23 @@ function laneElement(state, lane, i, onLaneClick) {
     ' favoured here (+2) · key ' + LANES[i].key + '</div></div>';
   const eRow = document.createElement('div');
   eRow.className = 'row';
-  if (lane.enemy.length) lane.enemy.forEach((c) => eRow.appendChild(cardElement(c, { small: true, lane: i })));
+  if (lane.enemy.length) lane.enemy.forEach((c) => eRow.appendChild(cardElement(c, { small: true, lane: i, weather: state.weather })));
   else eRow.innerHTML = '<div class="empty">Captain has played<br>nothing here yet</div>';
   if (eCombo) eRow.insertAdjacentHTML('beforeend', '<div class="combobadge enemy">' + eCombo + '</div>');
   const vs = document.createElement('div');
   vs.className = 'vsline';
+  const verdict = pPow > ePow ? 'deal ' + clashDamage(lane.player, lane.enemy, pPow - ePow) + ' ♥'
+    : ePow > pPow ? 'take ' + clashDamage(lane.enemy, lane.player, ePow - pPow) + ' ♥'
+    : pPow > 0 ? 'tied' : '⚔ CLASH ⚔';
   vs.innerHTML =
     '<div class="total ' + (ePow > pPow ? 'ahead' : ePow < pPow ? 'behind' : '') + '">' + ePow + '</div>' +
-    '<div class="rule"></div><div class="vsword">⚔ CLASH ⚔</div><div class="rule"></div>' +
-    '<div class="total ' + (pPow > ePow ? 'ahead' : pPow < ePow ? 'behind' : '') + '">' + pPow + '</div>';
+    '<div class="rule"></div><div class="vsword">' + verdict + '</div><div class="rule"></div>' +
+    '<div class="total ' + (pPow > ePow ? 'ahead' : pPow < ePow ? 'behind' : '') +
+    (projected !== null ? ' projected' : '') + '">' +
+    (projected !== null ? pPow + '→' + projected : pPow) + '</div>';
   const pRow = document.createElement('div');
   pRow.className = 'row';
-  if (lane.player.length) lane.player.forEach((c) => pRow.appendChild(cardElement(c, { small: true, lane: i })));
+  if (lane.player.length) lane.player.forEach((c) => pRow.appendChild(cardElement(c, { small: true, lane: i, weather: state.weather })));
   else pRow.innerHTML = '<div class="empty">' +
     (state.selected !== null ? 'Click to play<br>your card here' : 'Your cards<br>go here') + '</div>';
   if (pCombo) pRow.insertAdjacentHTML('beforeend', '<div class="combobadge">' + pCombo + '</div>');
@@ -98,6 +137,21 @@ export function renderTable(state, handlers) {
   $('playerDiscard').textContent = state.player.discard.length;
   $('enemyDeck').textContent = state.enemy.deck.length;
   $('intentChip').textContent = captainIntent(state);
+  document.querySelector('.portrait.captain').classList.toggle('enraged', state.enemy.hp <= 10);
+  if (state.weather && $('weatherChip')) {
+    $('weatherChip').textContent = state.weather.glyph + ' ' + state.weather.name + ' ' +
+      state.weather.cn + (state.weather.suit ? ' · ' + SUITS[state.weather.suit].glyph + ' +1' : '') +
+      (state.nextWeather ? '  → next: ' + state.nextWeather.name : '');
+    $('weatherChip').title = state.weather.text;
+  }
+  if ($('avalancheBtn')) {
+    const charge = Math.min(100, state.avalanche || 0);
+    $('avalancheFill').style.width = charge + '%';
+    $('avalancheBtn').disabled = charge < 100 || state.phase !== 'player' || state.busy;
+    $('avalancheBtn').classList.toggle('ready', charge >= 100);
+    $('avalancheLabel').textContent = charge >= 100
+      ? '❄ AVALANCHE READY (F)' : '❄ Avalanche ' + charge + '%';
+  }
   $('relicChip').textContent = state.relic
     ? state.relic.glyph + ' ' + state.relic.name + ' ' + state.relic.cn + ': ' + state.relic.short
     : '遗物 RELIC: none drafted yet';
@@ -119,7 +173,7 @@ export function renderTable(state, handlers) {
   const hand = $('hand');
   hand.innerHTML = '';
   state.player.hand.forEach((card, idx) => {
-    const el = cardElement(card, { key: idx + 1, dealt: card.justDrawn });
+    const el = cardElement(card, { key: idx + 1, dealt: card.justDrawn, weather: state.weather });
     card.justDrawn = false;
     if (state.phase === 'player' && !state.busy) {
       el.classList.add(card.cost <= state.player.energy ? 'playable' : 'unaffordable');
@@ -133,7 +187,7 @@ export function renderTable(state, handlers) {
   $('hint').textContent =
     state.phase === 'player'
       ? (state.selected !== null
-          ? 'Click a glowing lane (Q / W / E) — same-suit pairs gain 连携 RESONANCE +3.'
+          ? 'Click a glowing lane (Q / W / E) — totals preview your new lane power.'
           : 'Your move: click a card, then a lane. Pairs resonate, three suits make 三峰阵. Space ends turn.')
       : state.phase === 'enemy' ? 'The Captain is answering your move…'
       : state.phase === 'clash' ? 'The lanes clash!'

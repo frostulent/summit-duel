@@ -5,8 +5,9 @@
 
 import { LANES, comboBonus, lanePower } from './card-pool.js';
 
-function addedPower(card, laneIdx, allies) {
-  const favoured = card.suit === LANES[laneIdx].favoured ? 2 : 0;
+function addedPower(card, laneIdx, allies, weather) {
+  const favoured = (card.suit === LANES[laneIdx].favoured ? 2 : 0) +
+    (weather && weather.suit === card.suit ? 1 : 0);
   const comboGain = comboBonus([...allies, card]) - comboBonus(allies);
   return card.power + favoured + comboGain;
 }
@@ -15,12 +16,12 @@ function addedPower(card, laneIdx, allies) {
 export function captainIntent(state) {
   let worst = null;
   for (let lane = 0; lane < 3; lane++) {
-    const mine = lanePower(state.lanes[lane].enemy, lane);
-    const theirs = lanePower(state.lanes[lane].player, lane);
+    const mine = lanePower(state.lanes[lane].enemy, lane, state.weather);
+    const theirs = lanePower(state.lanes[lane].player, lane, state.weather);
     const gap = theirs - mine;
     if (!worst || gap > worst.gap) worst = { lane, gap };
   }
-  if (state.enemy.hp <= 7) return '守擂 INTENT: hold the gate — Guard + heal';
+  if (state.enemy.hp <= 10) return '怒 INTENT: ENRAGED — hold the gate, Guard + heal';
   if (worst.gap > 0) {
     return '意图 INTENT: defend ' + LANES[worst.lane].name + ' ' + LANES[worst.lane].cn +
       ' (-' + worst.gap + ')';
@@ -40,9 +41,9 @@ export function chooseCaptainPlay(state, rand) {
     for (let lane = 0; lane < 3; lane++) {
       const allies = state.lanes[lane].enemy;
       if (allies.length >= 3) continue;
-      const mine = lanePower(allies, lane);
-      const theirs = lanePower(state.lanes[lane].player, lane);
-      const added = addedPower(card, lane, allies);
+      const mine = lanePower(allies, lane, state.weather);
+      const theirs = lanePower(state.lanes[lane].player, lane, state.weather);
+      const added = addedPower(card, lane, allies, state.weather);
       let value = added * 2 - card.cost;
       if (mine <= theirs && mine + added > theirs) value += 10;   // flip a lane
       if (comboBonus([...allies, card]) > comboBonus(allies)) value += 5; // complete a combo
@@ -50,7 +51,8 @@ export function chooseCaptainPlay(state, rand) {
       if (mine > theirs + 4) value -= 7;                           // already crushing it
       if (card.ability === 'guard' && mine < theirs) value += 4;  // blunt a losing lane
       if (card.ability === 'heal' && f.hp <= 9) value += 6;
-      if (card.ability === 'ping') value += 2;
+      if (card.ability === 'ping' || card.ability === 'drain') value += 2;
+      if (f.hp <= 10) value += 1; // enraged: the Captain presses every lane
       if (card.ability === 'sap' && theirs > mine) value += 4;
       if (state.player.hp <= 6 && mine + added > theirs) value += 7; // go for the kill
       value += rand() * 1.5;

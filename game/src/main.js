@@ -3,7 +3,7 @@
 // Rendering lives in render-table.js, cards/combos in card-pool.js,
 // the Captain in captain-ai.js, sound in audio-synth.js.
 
-import { SUITS, LANES, CARD_POOL, RELICS, comboBonus, comboLabel, laneHas, lanePower } from './card-pool.js';
+import { SUITS, LANES, CARD_POOL, RELICS, WEATHERS, comboBonus, comboLabel, laneHas, lanePower } from './card-pool.js';
 import { chooseCaptainPlay } from './captain-ai.js';
 import { renderTable, spawnFloater } from './render-table.js';
 import { setSoundEnabled, soundEnabled, sfx } from './audio-synth.js';
@@ -43,6 +43,7 @@ function buildDeck() {
 const S = {
   phase: 'title', // title | draft | player | enemy | clash | over
   turn: 1, selected: null, busy: false, relic: null, playedThisTurn: 0,
+  weather: WEATHERS[0], nextWeather: WEATHERS[1], avalanche: 0, draftOffer: [],
   player: null, enemy: null,
   lanes: LANES.map(() => ({ player: [], enemy: [] })),
   stats: { damage: 0, cards: 0, lanesWon: 0, combos: 0, streak: 0, score: 0 },
@@ -103,6 +104,11 @@ function applyAbility(card, owner, rival, laneIdx, who) {
     theirs.forEach((c) => { c.sapped = (c.sapped || 0) + 1; });
     if (!theirs.length) card.sapped = 0;
     log('❄ ' + card.name + ' saps the rival lane (-' + Math.max(1, theirs.length) + ' power).');
+  } else if (card.ability === 'drain') {
+    rival.hp -= 1;
+    owner.hp = Math.min(owner.maxHp, owner.hp + 1);
+    log('♥ ' + card.name + ' drains: rival -1, ' + who + ' +1.');
+    if (who === 'You') { S.stats.damage += 1; S.stats.score += 15; spawnFloater('enemyBar', '-1', 'damage'); }
   } else if (card.ability === 'guard') {
     log('🛡 ' + card.name + ' guards ' + LANES[laneIdx].name + ' (blocks 1 clash damage).');
   } else if (card.ability === 'pierce') {
@@ -111,7 +117,7 @@ function applyAbility(card, owner, rival, laneIdx, who) {
   const label = comboLabel(mine);
   if (label && mine.length >= 2) {
     log('✨ Combo in ' + LANES[laneIdx].name + ': ' + label + '!');
-    if (who === 'You') { S.stats.combos += 1; S.stats.score += 40; sfx.combo(); }
+    if (who === 'You') { S.stats.combos += 1; S.stats.score += 40; sfx.combo(); chargeAvalanche(S.relic && S.relic.id === 'lens' ? 30 : 15); }
   }
 }
 
@@ -120,6 +126,10 @@ function putCard(f, rival, card, laneIdx, who) {
   f.energy -= card.cost;
   card.bonus = 0;
   card.sapped = 0;
+  if (who === 'You' && S.relic && S.relic.id === 'sigil' && card.suit === 'fire') {
+    card.bonus += 1;
+    log('✦ Ember Sigil: ' + card.name + ' gains +1 power.');
+  }
   if (who === 'You' && S.relic && S.relic.id === 'banner' && S.playedThisTurn === 0) {
     card.bonus += 2;
     log('⚑ Summit Banner: first card this turn gains +2 power.');
@@ -129,6 +139,27 @@ function putCard(f, rival, card, laneIdx, who) {
   log((who === 'You' ? '▶ You play ' : '◀ Captain plays ') + card.name +
       ' (' + SUITS[card.suit].glyph + ' ' + card.power + ') to ' + LANES[laneIdx].name + '.');
   applyAbility(card, f, rival, laneIdx, who);
+}
+
+// Avalanche: combos and won lanes fill the meter; at 100% the challenger
+// can call the mountain down — 3 damage and a card, once per charge.
+function chargeAvalanche(amount) {
+  const before = S.avalanche;
+  S.avalanche = Math.min(100, S.avalanche + amount);
+  if (before < 100 && S.avalanche >= 100) log('❄ Avalanche is ready — press F or click the meter!');
+}
+function unleashAvalanche() {
+  if (S.phase !== 'player' || S.busy || S.avalanche < 100) return;
+  S.avalanche = 0;
+  S.enemy.hp -= 3;
+  S.stats.damage += 3; S.stats.score += 60;
+  log('❄ AVALANCHE! The summit answers: Captain takes 3, you draw a card.');
+  sfx.clash(); spawnFloater('enemyBar', '-3', 'damage');
+  $('enemyBar').classList.add('shake');
+  setTimeout(() => $('enemyBar').classList.remove('shake'), 500);
+  draw(S.player, 'You');
+  render();
+  checkEnd();
 }
 
 function selectCard(card) {
@@ -195,8 +226,8 @@ async function clash() {
   let dealt = 0, taken = 0, lanesWonNow = 0;
   const laneEls = document.querySelectorAll('.lane');
   for (let i = 0; i < 3; i++) {
-    const p = lanePower(S.lanes[i].player, i);
-    const e = lanePower(S.lanes[i].enemy, i);
+    const p = lanePower(S.lanes[i].player, i, S.weather);
+    const e = lanePower(S.lanes[i].enemy, i, S.weather);
     if (p > e) {
       const cap = laneHas(S.lanes[i].player, 'pierce') ? 4 : 3;
       let dmg = Math.min(cap, p - e);
@@ -207,7 +238,7 @@ async function clash() {
     } else if (e > p) {
       const cap = laneHas(S.lanes[i].enemy, 'pierce') ? 4 : 3;
       let dmg = Math.min(cap, e - p);
-      if (laneHas(S.lanes[i].player, 'guard')) dmg = Math.max(0, dmg - 1);
+      if (laneHas(S.lanes[i].player, 'guard')) dmg = Math.max(0, dmg - (S.relic && S.relic.id === 'ironwood' ? 2 : 1));
       S.player.hp -= dmg; taken += dmg;
       laneEls[i].classList.add('lost');
       log('✖ Captain wins ' + LANES[i].name + ' ' + e + '–' + p + ': you take ' + dmg + '.');
@@ -216,6 +247,7 @@ async function clash() {
     }
   }
   if (dealt > taken) { S.stats.streak += 1; } else { S.stats.streak = 0; }
+  if (lanesWonNow > 0) chargeAvalanche(lanesWonNow * 12);
   S.stats.damage += dealt;
   S.stats.score += dealt * 25 + lanesWonNow * 20 + (S.stats.streak > 1 ? S.stats.streak * 30 : 0);
   if (S.relic && S.relic.id === 'flask' && lanesWonNow > 0 && S.player.hp > 0) {
@@ -242,6 +274,9 @@ async function clash() {
 
 function startTurn() {
   S.turn += 1;
+  S.weather = S.nextWeather;
+  S.nextWeather = WEATHERS[Math.floor(rand() * WEATHERS.length)];
+  log(S.weather.glyph + ' Summit weather: ' + S.weather.name + ' ' + S.weather.cn + ' — ' + S.weather.text);
   S.phase = 'player';
   S.playedThisTurn = 0;
   for (const f of [S.player, S.enemy]) {
@@ -262,7 +297,9 @@ function startTurn() {
 
 function beginDraft() {
   S.turn = 1; S.selected = null; S.busy = false; S.phase = 'draft';
-  S.relic = null; S.playedThisTurn = 0;
+  S.relic = null; S.playedThisTurn = 0; S.avalanche = 0;
+  S.weather = WEATHERS[Math.floor(rand() * WEATHERS.length)];
+  S.nextWeather = WEATHERS[Math.floor(rand() * WEATHERS.length)];
   S.player = newFighter(); S.enemy = newFighter();
   S.lanes = LANES.map(() => ({ player: [], enemy: [] }));
   S.stats = { damage: 0, cards: 0, lanesWon: 0, combos: 0, streak: 0, score: 0 };
@@ -275,7 +312,8 @@ function beginDraft() {
   $('endScreen').hidden = true;
   const row = $('draftRow');
   row.innerHTML = '';
-  RELICS.forEach((relic, i) => {
+  S.draftOffer = shuffle([...RELICS]).slice(0, 3);
+  S.draftOffer.forEach((relic, i) => {
     const btn = document.createElement('button');
     btn.className = 'reliccard';
     btn.innerHTML = '<span class="glyph">' + relic.glyph + '</span>' +
@@ -292,6 +330,8 @@ function pickRelic(relic) {
   if (S.phase !== 'draft') return;
   S.relic = relic;
   S.phase = 'player';
+  if (relic.id === 'lens') { draw(S.player, 'You', 2); log('◎ Cloud Lens: you draw 2 extra cards.'); }
+  log(S.weather.glyph + ' Summit weather: ' + S.weather.name + ' ' + S.weather.cn + ' — ' + S.weather.text);
   $('draftScreen').hidden = true;
   log(relic.glyph + ' You carry the ' + relic.name + ' ' + relic.cn + ' up the mountain.');
   sfx.draft();
@@ -313,6 +353,9 @@ function endGame(won) {
   $('statLanes').textContent = S.stats.lanesWon;
   $('statCombos').textContent = S.stats.combos;
   $('statScore').textContent = S.stats.score;
+  const grade = !won ? '—' : S.stats.score >= 1400 ? 'S' : S.stats.score >= 1100 ? 'A'
+    : S.stats.score >= 800 ? 'B' : 'C';
+  $('endGrade').textContent = won ? 'DUEL GRADE ' + grade : '';
   render();
   setTimeout(() => { $('endScreen').hidden = false; }, 650);
 }
@@ -322,6 +365,7 @@ $('startBtn').addEventListener('click', beginDraft);
 $('againBtn').addEventListener('click', beginDraft);
 $('restartBtn').addEventListener('click', () => { if (S.phase !== 'title') beginDraft(); });
 $('endTurn').addEventListener('click', endTurn);
+$('avalancheBtn').addEventListener('click', unleashAvalanche);
 $('helpBtn').addEventListener('click', () => { $('helpScreen').hidden = false; });
 $('helpClose').addEventListener('click', () => { $('helpScreen').hidden = true; });
 $('soundBtn').addEventListener('click', toggleSound);
@@ -335,9 +379,10 @@ document.addEventListener('keydown', (ev) => {
   if (k === 'h') { $('helpScreen').hidden = !$('helpScreen').hidden; return; }
   if (!$('helpScreen').hidden) { if (k === 'escape' || k === 'enter') $('helpScreen').hidden = true; return; }
   if (S.phase === 'title' && (k === 'enter' || k === ' ')) { ev.preventDefault(); beginDraft(); return; }
-  if (S.phase === 'draft' && k >= '1' && k <= '3') { pickRelic(RELICS[Number(k) - 1]); return; }
+  if (S.phase === 'draft' && k >= '1' && k <= '3') { pickRelic(S.draftOffer[Number(k) - 1]); return; }
   if (S.phase === 'over' && k === 'enter') { beginDraft(); return; }
   if (S.phase !== 'player' || S.busy) return;
+  if (k === 'f') { unleashAvalanche(); return; }
   if (k >= '1' && k <= '7') {
     const card = S.player.hand[Number(k) - 1];
     if (card) selectCard(card);
@@ -380,10 +425,12 @@ function shotState(kind) {
     return;
   }
   pickRelic(RELICS[0]); // Summit Banner, shown on the table chip
+  S.weather = WEATHERS[1]; S.nextWeather = WEATHERS[3]; // Tailwind now, Emberfall next
+  S.avalanche = 100; // the meter glows ready on the cover
   // A lively mid-match table, turn 4: a resonance combo live in Peak Path,
   // Guard and Pierce on show, the Captain behind and telegraphing defence.
   S.turn = 4;
-  S.player.hp = 17; S.enemy.hp = 13;
+  S.player.hp = 17; S.enemy.hp = 10; // enraged Captain, portrait glowing
   S.stats = { damage: 11, cards: 8, lanesWon: 5, combos: 2, streak: 2, score: 415 };
   for (const f of [S.player, S.enemy]) { f.maxEnergy = 6; f.energy = 6; }
   S.playedThisTurn = 1; // banner already spent earlier this turn
@@ -410,7 +457,7 @@ function shotState(kind) {
   const selectable = S.player.hand.find((c) => c.name === 'North Gust');
   S.selected = selectable ? selectable.id : null;
   S.log = S.log.slice(-5);
-  log('— Turn 4: resonance live, the clash is coming —');
+  log('≋ Tailwind: Wind cards +1. Avalanche ready — press F!');
   if (kind === 'table') { render(); return; }
   S.selected = null;
   if (kind === 'win') {
@@ -435,4 +482,4 @@ render();
 const shot = params.get('shot');
 if (shot) shotState(shot);
 /* small handle for automated play-testing in a real browser */
-window.__summitDuel = { state: S, beginDraft, pickRelic, endTurn, playSelected, selectCard, RELICS };
+window.__summitDuel = { state: S, beginDraft, pickRelic, endTurn, playSelected, selectCard, unleashAvalanche, RELICS };

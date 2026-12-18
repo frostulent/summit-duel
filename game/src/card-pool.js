@@ -1,4 +1,5 @@
-// card-pool.js — suits, lanes, the 32-card pool, relics and lane combos.
+// card-pool.js — suits, lanes, the 40-card pool, six relics, summit
+// weather and lane combos.
 // Every card is original to Summit Duel: name, suit, cost, power, rarity,
 // keyword ability and the one line of rules text printed on the card face.
 
@@ -49,6 +50,14 @@ export const CARD_POOL = [
   ['Firefly Duelist', 'fire', 3, 5, 'rare', 'ping', 'Strike: deal 1 to the rival.'],
   ['Ash Alchemist', 'fire', 4, 5, 'rare', 'sap', 'Sap: weaken the rival lane by 2.'],
   ['Dawn Phoenix', 'fire', 6, 10, 'epic', 'ping', 'Strike: deal 1 to the rival.'],
+  ['Bamboo Breaker', 'mountain', 3, 5, 'rare', 'pierce', 'Pierce: this lane strikes for up to 4.'],
+  ['Cedar Ward', 'mountain', 2, 3, 'common', 'guard', 'Guard: block 1 clash damage here.'],
+  ['Monsoon Herald', 'water', 4, 6, 'rare', 'sap', 'Sap: weaken the rival lane by 2.'],
+  ['Pearl Diver', 'water', 2, 3, 'common', 'draw', 'Draw a card.'],
+  ['Kite Runner', 'wind', 2, 3, 'common', 'energy', 'Gain 1 energy this turn.'],
+  ['Cyclone Dancer', 'wind', 4, 7, 'epic', 'rally', 'Rally: allies here gain +1.'],
+  ['Ember Leech', 'fire', 3, 4, 'rare', 'drain', 'Drain: strike 1, heal 1.'],
+  ['Wildfire Sage', 'fire', 4, 6, 'rare', 'drain', 'Drain: strike 1, heal 1.'],
 ];
 
 // One relic is drafted from three before the first turn; it bends every
@@ -60,7 +69,38 @@ export const RELICS = [
     text: 'Win any lane in a clash: heal 2 life.', short: 'heal 2 when you win a lane' },
   { id: 'boots', glyph: '➶', name: 'Storm Boots', cn: '风靴',
     text: 'On turns 3, 6 and 9, draw an extra card.', short: 'extra draw on turns 3/6/9' },
+  { id: 'ironwood', glyph: '🛡', name: 'Ironwood Charm', cn: '铁木符',
+    text: 'Your Guard cards block 2 clash damage instead of 1.', short: 'Guard blocks 2' },
+  { id: 'sigil', glyph: '✦', name: 'Ember Sigil', cn: '炎印',
+    text: 'Every Fire card you play gains +1 power.', short: 'your Fire cards +1 power' },
+  { id: 'lens', glyph: '◎', name: 'Cloud Lens', cn: '云镜',
+    text: 'Draw 2 extra cards when the duel begins; combos charge Avalanche twice as fast.',
+    short: '+2 opening cards, faster Avalanche' },
 ];
+
+// Summit weather: one sky rules each turn and the next is forecast on the
+// table, so a hand can be planned a turn ahead. The favoured suit's cards
+// gain +1 power wherever they stand while their weather lasts.
+export const WEATHERS = [
+  { id: 'clear', glyph: '☀', name: 'Clear Summit', cn: '晴空', suit: null,
+    text: 'No suit is favoured by the sky.' },
+  { id: 'tailwind', glyph: '≋', name: 'Tailwind', cn: '顺风', suit: 'wind',
+    text: 'Wind cards +1 power this turn.' },
+  { id: 'monsoon', glyph: '☂', name: 'Monsoon', cn: '暴雨', suit: 'water',
+    text: 'Water cards +1 power this turn.' },
+  { id: 'emberfall', glyph: '✧', name: 'Emberfall', cn: '火雨', suit: 'fire',
+    text: 'Fire cards +1 power this turn.' },
+  { id: 'stillstone', glyph: '▲', name: 'Still Stone', cn: '静岩', suit: 'mountain',
+    text: 'Mountain cards +1 power this turn.' },
+];
+
+// The keyword printed as a pill on every card face, so a card reads at a
+// glance (and at thumbnail size) before its rules line is even parsed.
+export const KEYWORDS = {
+  guard: '🛡 GUARD', pierce: '✦ PIERCE', sap: '❄ SAP', rally: '⚑ RALLY',
+  heal: '✚ HEAL', draw: '🂠 DRAW', energy: '⚡ ENERGY', ping: '➶ STRIKE',
+  drain: '♥ DRAIN',
+};
 
 // Lane combos: cards combine in more than one way, and the badge on the
 // lane tells both duellists exactly which combination is live.
@@ -87,9 +127,11 @@ export function comboLabel(cards) {
   return '';
 }
 
-export function lanePower(cards, laneIdx) {
+export function lanePower(cards, laneIdx, weather = null) {
   const base = cards.reduce(
-    (sum, c) => sum + c.power + c.bonus + (c.suit === LANES[laneIdx].favoured ? 2 : 0),
+    (sum, c) => sum + c.power + c.bonus +
+      (c.suit === LANES[laneIdx].favoured ? 2 : 0) +
+      (weather && weather.suit === c.suit ? 1 : 0),
     0,
   );
   const sap = cards.reduce((sum, c) => sum + (c.sapped || 0), 0);
