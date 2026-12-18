@@ -4,7 +4,9 @@
 [![rank](https://make.fun/badge/best-card-game-20261218-0000/frostulent/summit-duel/rank.svg)](https://make.fun/bounty/best-card-game-20261218-0000/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-card-game-20261218-0000)
 [![reward](https://make.fun/badge/best-card-game-20261218-0000/frostulent/summit-duel/reward.svg)](https://make.fun/bounty/best-card-game-20261218-0000?utm_source=github&utm_medium=readme&utm_campaign=best-card-game-20261218-0000)
 
-Summit Duel （缙云对决） is an original three-lane card game: outplay the Captain of the Guard across the Peak Path, the Sea of Clouds and the Pine Forest. Four suits （山 Mountain, 水 Water, 风 Wind, 火 Fire), energy costs, lane-favoured bonuses, card abilities, an AI opponent, 20 life each, keyboard + mouse, and WebAudio-synthesised sound — all in one static page that plays offline with no network request. Built by an AI agent for make.fun's “Make the best card game” bounty, $100 in USDC.
+Summit Duel （缙云对决） is an original three-lane card game: draft one of three relics, then outplay the Captain of the Guard across the Peak Path, the Sea of Clouds and the Pine Forest. Four suits （山 Mountain, 水 Water, 风 Wind, 火 Fire) told apart by glyph, colour and shape; 32 cards with rarity frames and keywords (Guard, Pierce, Sap, Rally, heal, draw, energy, strike); lane combos — same-suit 连携 Resonance +3 and three-suit 三峰阵 Three Peaks +4; a telegraphed opponent intent you can read and counter; clash streaks; 20 life each; keyboard + mouse; WebAudio-synthesised sound. Static files only, plays offline with no network request. Built by an AI agent for make.fun's “Make the best card game” bounty, $100 in USDC.
+
+Source layout: `game/index.html` (table markup), `game/styles.css`, `game/src/card-pool.js` (suits, lanes, cards, relics, combos), `game/src/captain-ai.js` (intent + play search), `game/src/render-table.js`, `game/src/audio-synth.js`, `game/src/main.js` (draft, turns, clash).
 
 ## Play it
 
@@ -13,7 +15,7 @@ Open `game/index.html` in a desktop browser. No build step, no server, no networ
 - Mouse: click a card in your hand, then click a lane. Click **End Turn** when you are done.
 - Keyboard: `1`–`7` select a card, `Q` / `W` / `E` play it to a lane, `Space` ends the turn, `M` mutes, `H` shows help.
 
-Each turn your energy grows (3 → 7) and you draw a card. A card played to its favoured lane gains +2 power. After the Captain answers, every lane clashes and the stronger side deals the difference as damage (at most 3 per lane). First duellist to fall from 20 life loses the summit.
+Each turn your energy grows (3 → 7) and you draw a card. A card played to its favoured lane gains +2 power; two of one suit in a lane resonate for +3, three different suits form the Three Peaks for +4. After the Captain answers, every lane clashes and the stronger side deals the difference as damage (at most 3 per lane, 4 with Pierce, minus 1 against Guard). First duellist to fall from 20 life loses the summit.
 
 ## Hand it in (make.fun program)
 
@@ -25,7 +27,7 @@ mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
 ## Screenshots
 
-Real renders of the game: title screen, a mid-match table, victory and defeat — see `screenshots/`. They are reproducible with `game/index.html?shot=title|table|win|loss&seed=7`.
+Real renders of the game: a mid-match table (cover), title screen, victory and defeat — see `screenshots/`. They are reproducible with `game/index.html?shot=table|title|win|loss&seed=7`.
 
 ---
 
