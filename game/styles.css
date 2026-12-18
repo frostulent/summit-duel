@@ -241,3 +241,21 @@ header .spacer{flex:1;}
 .card .favtag{font-size:10.5px;}
 .card .skytag{right:auto; left:7px; bottom:19px; font-size:10.5px;}
 @media (max-width:1350px){ .pill.weather{display:block;} }
+
+/* ---- v4: readable cards, labelled totals, no clipped rules text ---- */
+.card .tagrow{display:flex; justify-content:center; gap:8px; margin-top:1px;
+  font-size:10.5px; font-weight:bold; color:#7d6608; white-space:nowrap;}
+.card .tagrow span:last-child{color:#2471a3;}
+.card .ability{padding:0 16px 2px 7px; min-height:29px;}
+.card.small .ability{padding:0 13px 1px 4px; min-height:26px; font-size:10px;}
+.card.small .art{min-height:42px;}
+.card.small .suit{font-size:25px;}
+.card.small .cname{font-size:12px;}
+.card .kw-surge{background:#117a65;}
+.totalwrap{display:flex; flex-direction:column; align-items:center; gap:1px;}
+.totallabel{font-size:9.5px; letter-spacing:2px; color:#cfe8d8; font-weight:bold;}
+.vsword{font-size:13.5px; letter-spacing:1px;}
+.card.small{height:146px;}
+.card.small .art{min-height:38px;}
+.card.small .suit{font-size:23px;}
+.card.small .ability{min-height:24px;}
