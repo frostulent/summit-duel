@@ -191,3 +191,53 @@ header .spacer{flex:1;}
 .reliccard .rtext{font-size:15.5px; font-style:italic; color:#5d4a22; line-height:1.4; margin-top:8px;}
 .reliccard .rkey{margin-top:10px; font-size:13px; color:#8a6d2f; font-weight:bold;}
 @media (max-width:1150px){ #log{display:none;} #lanes{margin-right:0;} .who{min-width:165px;} .hpbar{width:165px;} .chip{display:none;} }
+
+/* ---- v3: painted card scenes, keyword pills, weather, Avalanche ---- */
+.card .art{position:relative; overflow:hidden; min-height:58px; display:flex; flex-direction:column; align-items:center; justify-content:center;}
+.card.small .art{min-height:48px;}
+.card .art svg{position:absolute; inset:0; width:100%; height:100%;}
+.card .art .suit,.card .art .shape{position:relative; z-index:1;}
+.card .keyword{display:inline-block; margin-top:3px; font-size:10.5px; font-weight:bold; letter-spacing:1px;
+  color:#fff; background:#5d4a22; border-radius:999px; padding:1px 9px;}
+.card.small .keyword{font-size:9px; padding:0 7px;}
+.card .kw-guard{background:#7e5109;} .card .kw-pierce{background:#b03a2e;} .card .kw-sap{background:#2471a3;}
+.card .kw-rally{background:#7d3c98;} .card .kw-heal{background:#1e8449;} .card .kw-draw{background:#117a65;}
+.card .kw-energy{background:#b7950b;} .card .kw-ping{background:#c0392b;} .card .kw-drain{background:#922b5a;}
+.card .skytag{position:absolute; bottom:6px; right:26px; font-size:11px; color:#2471a3; font-weight:bold;}
+.card .ability{padding-bottom:16px;}
+.pill.weather{border-color:#7fb3d5; color:#d6eaf8; font-size:14.5px;}
+.portrait.captain.enraged{border-color:#e74c3c; box-shadow:0 0 22px #e74c3cbb;}
+#avalancheBtn{font:inherit; font-size:15px; font-weight:bold; color:#d6eaf8; cursor:pointer;
+  background:linear-gradient(180deg,#1a5276,#102a3a); border:2px solid #7fb3d5; border-radius:14px;
+  padding:7px 16px 9px; display:flex; flex-direction:column; gap:5px; align-items:stretch; min-width:190px;}
+#avalancheBtn:disabled{cursor:default; opacity:.85;}
+#avalancheBtn.ready{color:#102a3a; background:linear-gradient(180deg,#eaf6ff,#aed6f1);
+  box-shadow:0 0 24px #aed6f1cc; animation:combopulse 1.2s ease-in-out infinite;}
+.avtrack{display:block; height:9px; border-radius:999px; background:#0009; overflow:hidden; border:1px solid #7fb3d588;}
+#avalancheFill{display:block; height:100%; width:0; border-radius:999px;
+  background:linear-gradient(90deg,#5dade2,#eaf6ff); transition:width .5s ease;}
+.features{display:flex; justify-content:center; gap:9px; flex-wrap:wrap; margin-top:14px;}
+.features span{border:1.5px solid var(--gold); color:var(--gold2); border-radius:999px;
+  padding:3px 14px; font-size:14.5px; font-weight:bold; letter-spacing:.5px; background:#0007;}
+#endGrade{font-size:24px; font-weight:bold; letter-spacing:4px; color:var(--gold2); min-height:30px;}
+.total.projected{border-color:#aed6f1; color:#aed6f1; font-size:23px;}
+.lane:nth-child(1){background:linear-gradient(180deg,#d6891026,#00000038);}
+.lane:nth-child(2){background:linear-gradient(180deg,#2e86c12e,#00000038);}
+.lane:nth-child(3){background:linear-gradient(180deg,#17a5892e,#00000038);}
+#enemyHand{padding-top:6px;}
+#hand{padding-top:20px;}
+#hint{position:relative; z-index:4;}
+@media (max-width:1350px){ .pill.weather{display:none;} }
+
+/* v3 cover-fit fixes: everything visible at 1280px wide */
+.logo{font-size:21px;} .logo .cn{font-size:16px;}
+.pill{padding:3px 10px; font-size:14px;} .pill b{font-size:16px;}
+.pill.weather{display:block; font-size:13.5px;}
+.iconbtn{font-size:13.5px; padding:4px 9px;}
+#playerBar{gap:9px;}
+#avalancheBtn{min-width:158px; font-size:14px; padding:6px 12px 8px;}
+#endTurn{font-size:19px; padding:11px 20px;}
+.chip{font-size:13.5px; padding:4px 10px;}
+.card .favtag{font-size:10.5px;}
+.card .skytag{right:auto; left:7px; bottom:19px; font-size:10.5px;}
+@media (max-width:1350px){ .pill.weather{display:block;} }

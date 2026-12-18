@@ -23,6 +23,7 @@
     <div class="pill">Score <b id="scoreNo">0</b></div>
     <div class="pill">Lanes won <b id="lanesWon">0</b></div>
     <div class="pill">Streak <b id="streakNo">—</b></div>
+    <div class="pill weather" id="weatherChip" title="Summit weather"></div>
     <div class="spacer"></div>
     <button class="iconbtn" id="soundBtn" title="Toggle sound (M)">♪ Sound on</button>
     <button class="iconbtn" id="helpBtn" title="How to play (H)">? How to play</button>
@@ -54,6 +55,10 @@
     <div class="energy" id="playerEnergy" title="Your energy"></div>
     <div class="deckinfo">Deck <b id="playerDeck">0</b> · Discard <b id="playerDiscard">0</b></div>
     <div class="chip" id="relicChip" title="Your drafted relic"></div>
+    <button id="avalancheBtn" title="Combos and won lanes charge the Avalanche. At 100%: deal 3 and draw a card (F)">
+      <span id="avalancheLabel">❄ Avalanche 0%</span>
+      <span class="avtrack"><span id="avalancheFill"></span></span>
+    </button>
     <button id="endTurn">End Turn ⏎</button>
   </section>
   <div id="hint"></div>
@@ -67,7 +72,7 @@
       <h1>SUMMIT <span class="gold">DUEL</span></h1>
       <div class="subtitle">缙 云 对 决</div>
       <p>High above the clouds, the Captain of the Guard holds the summit gate.<br>
-      Draft a <b>relic</b>, then outplay him across <b>three mountain lanes</b>: same-suit pairs
+      Draft one of <b>six relics</b>, read the <b>summit weather</b> and his telegraphed <b>intent</b>, then outplay him across <b>three mountain lanes</b>: same-suit pairs
       resonate (<b>连携 +3</b>), three suits form the <b>三峰阵 Three Peaks (+4)</b>, and the
       stronger lane strikes its rival. First duellist to fall from <b>20 life</b> loses the peak.</p>
       <div class="suits">
@@ -76,10 +81,11 @@
         <div><b style="color:var(--wind)">风</b>◆ Wind</div>
         <div><b style="color:var(--fire)">火</b>✦ Fire</div>
       </div>
-      <p style="font-size:16px">A card in its favoured lane gains <b style="color:var(--gold2)">+2 power</b> ·
-      Guard blocks, Pierce strikes deeper, Sap weakens — and the Captain's <b>intent</b> is shown, so counter it.</p>
+      <p style="font-size:16px">A card in its favoured lane gains <b style="color:var(--gold2)">+2 power</b>, the weather adds +1 to one suit,
+      and combos charge your <b style="color:#aed6f1">❄ Avalanche</b> ultimate. Guard blocks, Pierce strikes deeper, Sap and Drain weaken him.</p>
+      <div class="features"><span>40 cards</span><span>6 relics</span><span>5 weathers</span><span>lane combos</span><span>telegraphed AI</span><span>❄ ultimate</span></div>
       <button class="bigbtn" id="startBtn">⚔ Begin the Duel</button>
-      <div class="keys">Mouse: click a card, then a lane &nbsp;·&nbsp; Keys: 1–7 select card, Q / W / E play to a lane, Space ends turn</div>
+      <div class="keys">Mouse: click a card, then a lane &nbsp;·&nbsp; Keys: 1–7 select, Q / W / E play, F Avalanche, Space ends turn</div>
     </div>
   </div>
 
@@ -97,11 +103,11 @@
     <div class="panel">
       <h1 style="font-size:46px">HOW TO <span class="gold">PLAY</span></h1>
       <div class="helpgrid">
-        <p>• Draft 1 of 3 <b>relics</b>, then each turn gain energy (3, growing to 7) and draw. Play cards into <b>Peak Path</b>, <b>Sea of Clouds</b> and <b>Pine Forest</b> (at most 3 per lane).</p>
+        <p>• Draft 1 of 3 offered <b>relics</b> (six exist), then each turn gain energy (3, growing to 7) and draw. Play cards into <b>Peak Path</b>, <b>Sea of Clouds</b> and <b>Pine Forest</b> (at most 3 per lane). Selecting a card previews each lane's new total.</p>
         <p>• <b>Combos:</b> two cards of one suit in a lane gain <b>连携 Resonance +3</b>; three different suits form <b>三峰阵 Three Peaks +4</b>. A card in its favoured lane gains +2.</p>
-        <p>• <b>Keywords:</b> Guard blocks 1 clash damage, Pierce lets a lane strike for up to 4, Sap weakens the rival lane by 2, Rally buffs allies, plus heal, draw, energy and direct strikes.</p>
+        <p>• <b>Weather:</b> one suit gains +1 power under its sky (Tailwind, Monsoon, Emberfall, Still Stone); the next weather is forecast in the header. <b>Keywords:</b> Guard, Pierce, Sap, Rally, Drain, heal, draw, energy, strike.</p>
         <p>• The Captain's <b>intent chip</b> telegraphs his plan — defend where he presses, press where he defends. After he answers, lanes clash: the stronger side deals the difference (at most 3, or 4 with Pierce).</p>
-        <p>• Reduce the Captain from 20 life to 0 first. Win clashes back-to-back to build a <b>streak</b>. An empty deck causes growing fatigue, so do not stall.</p>
+        <p>• Combos and won lanes charge the <b>❄ Avalanche</b>: at 100% press F to deal 3 and draw. At 10 life the Captain turns <b>ENRAGED</b>. Reduce him from 20 life to 0 first; an empty deck causes growing fatigue, so do not stall.</p>
         <p>• Keys: <b>1–7</b> select, <b>Q/W/E</b> play to a lane, <b>Space</b> ends turn, <b>M</b> mutes, <b>H</b> help.</p>
       </div>
       <button class="bigbtn" id="helpClose">Back to the Duel</button>
@@ -112,6 +118,7 @@
     <div class="panel">
       <h1 id="endTitle">🏆 VICTORY</h1>
       <div class="subtitle" id="endSubtitle">登 顶 成 功</div>
+      <div id="endGrade"></div>
       <p id="endText"></p>
       <div class="stats">
         <div><b id="statTurns">0</b><span>TURNS</span></div>
