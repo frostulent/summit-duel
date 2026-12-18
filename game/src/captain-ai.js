@@ -52,6 +52,7 @@ export function chooseCaptainPlay(state, rand) {
       if (card.ability === 'guard' && mine < theirs) value += 4;  // blunt a losing lane
       if (card.ability === 'heal' && f.hp <= 9) value += 6;
       if (card.ability === 'ping' || card.ability === 'drain') value += 2;
+      if (card.ability === 'surge') value += allies.length * 2;
       if (f.hp <= 10) value += 1; // enraged: the Captain presses every lane
       if (card.ability === 'sap' && theirs > mine) value += 4;
       if (state.player.hp <= 6 && mine + added > theirs) value += 7; // go for the kill

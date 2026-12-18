@@ -1,4 +1,4 @@
-// card-pool.js — suits, lanes, the 40-card pool, six relics, summit
+// card-pool.js — suits, lanes, the 48-card pool, six relics, summit
 // weather and lane combos.
 // Every card is original to Summit Duel: name, suit, cost, power, rarity,
 // keyword ability and the one line of rules text printed on the card face.
@@ -18,13 +18,13 @@ export const LANES = [
 
 // [name, suit, cost, power, rarity, ability, rules text]
 export const CARD_POOL = [
-  ['Stone Sentinel', 'mountain', 2, 4, 'common', 'guard', 'Guard: block 1 clash damage here.'],
-  ['Pine Archer', 'mountain', 1, 2, 'common', 'ping', 'Strike: deal 1 to the rival.'],
-  ['Cliff Banner', 'mountain', 3, 4, 'rare', 'rally', 'Rally: allies here gain +1.'],
+  ['Stone Sentinel', 'mountain', 2, 4, 'common', 'guard', 'Block 1 clash damage here.'],
+  ['Pine Archer', 'mountain', 1, 2, 'common', 'ping', 'Deal 1 to the rival.'],
+  ['Cliff Banner', 'mountain', 3, 4, 'rare', 'rally', 'Allies here gain +1 power.'],
   ['Summit Bell', 'mountain', 4, 7, 'rare', '', 'Its toll rolls over three valleys.'],
-  ['Granite Ox', 'mountain', 5, 9, 'epic', 'guard', 'Guard: block 1 clash damage here.'],
+  ['Granite Ox', 'mountain', 5, 9, 'epic', 'guard', 'Block 1 clash damage here.'],
   ['Trail Porter', 'mountain', 1, 3, 'common', '', 'Knows every step by heart.'],
-  ['Echo Shrine', 'mountain', 3, 5, 'rare', 'sap', 'Sap: weaken the rival lane by 2.'],
+  ['Echo Shrine', 'mountain', 3, 5, 'rare', 'sap', 'Rival cards here lose 1 each.'],
   ['First Snow Monk', 'mountain', 2, 3, 'rare', 'heal', 'Heal your duellist for 2.'],
   ['Mist Ferry', 'water', 2, 3, 'common', 'draw', 'Draw a card.'],
   ['Jade Current', 'water', 3, 5, 'common', '', 'It carries more than boats.'],
@@ -32,32 +32,40 @@ export const CARD_POOL = [
   ['Deep Pool Sage', 'water', 4, 6, 'rare', 'draw', 'Draw a card.'],
   ['Floodgate', 'water', 5, 8, 'epic', 'heal', 'Heal your duellist for 2.'],
   ['Spring Sprite', 'water', 2, 4, 'common', '', 'Cold, bright, unbothered.'],
-  ['Mirror Carp', 'water', 3, 4, 'rare', 'sap', 'Sap: weaken the rival lane by 2.'],
+  ['Mirror Carp', 'water', 3, 4, 'rare', 'sap', 'Rival cards here lose 1 each.'],
   ['Tide Cartographer', 'water', 1, 2, 'rare', 'draw', 'Draw a card.'],
   ['Gale Courier', 'wind', 1, 2, 'common', 'energy', 'Gain 1 energy this turn.'],
   ['Cloud Kite', 'wind', 2, 4, 'common', '', 'It has seen the far side.'],
-  ['Whistling Pine', 'wind', 3, 4, 'rare', 'rally', 'Rally: allies here gain +1.'],
+  ['Whistling Pine', 'wind', 3, 4, 'rare', 'rally', 'Allies here gain +1 power.'],
   ['Sky Ladder', 'wind', 4, 7, 'rare', '', 'One rung above the weather.'],
-  ['Storm Herald', 'wind', 5, 8, 'epic', 'pierce', 'Pierce: this lane strikes for up to 4.'],
+  ['Storm Herald', 'wind', 5, 8, 'epic', 'pierce', 'This lane strikes up to 4.'],
   ['Feather Scout', 'wind', 1, 3, 'common', '', 'Back before the bell.'],
   ['Rope Dancer', 'wind', 2, 3, 'rare', 'energy', 'Gain 1 energy this turn.'],
-  ['North Gust', 'wind', 3, 6, 'rare', 'pierce', 'Pierce: this lane strikes for up to 4.'],
+  ['North Gust', 'wind', 3, 6, 'rare', 'pierce', 'This lane strikes up to 4.'],
   ['Ember Cook', 'fire', 1, 3, 'common', '', 'Soup first, duel second.'],
-  ['Lantern Guard', 'fire', 2, 4, 'common', 'guard', 'Guard: block 1 clash damage here.'],
+  ['Lantern Guard', 'fire', 2, 4, 'common', 'guard', 'Block 1 clash damage here.'],
   ['Forge Spark', 'fire', 2, 3, 'common', 'energy', 'Gain 1 energy this turn.'],
   ['Beacon Keeper', 'fire', 3, 6, 'rare', '', 'The light answers itself.'],
-  ['Charcoal Giant', 'fire', 5, 9, 'epic', 'pierce', 'Pierce: this lane strikes for up to 4.'],
-  ['Firefly Duelist', 'fire', 3, 5, 'rare', 'ping', 'Strike: deal 1 to the rival.'],
-  ['Ash Alchemist', 'fire', 4, 5, 'rare', 'sap', 'Sap: weaken the rival lane by 2.'],
-  ['Dawn Phoenix', 'fire', 6, 10, 'epic', 'ping', 'Strike: deal 1 to the rival.'],
-  ['Bamboo Breaker', 'mountain', 3, 5, 'rare', 'pierce', 'Pierce: this lane strikes for up to 4.'],
-  ['Cedar Ward', 'mountain', 2, 3, 'common', 'guard', 'Guard: block 1 clash damage here.'],
-  ['Monsoon Herald', 'water', 4, 6, 'rare', 'sap', 'Sap: weaken the rival lane by 2.'],
+  ['Charcoal Giant', 'fire', 5, 9, 'epic', 'pierce', 'This lane strikes up to 4.'],
+  ['Firefly Duelist', 'fire', 3, 5, 'rare', 'ping', 'Deal 1 to the rival.'],
+  ['Ash Alchemist', 'fire', 4, 5, 'rare', 'sap', 'Rival cards here lose 1 each.'],
+  ['Dawn Phoenix', 'fire', 6, 10, 'epic', 'ping', 'Deal 1 to the rival.'],
+  ['Bamboo Breaker', 'mountain', 3, 5, 'rare', 'pierce', 'This lane strikes up to 4.'],
+  ['Cedar Ward', 'mountain', 2, 3, 'common', 'guard', 'Block 1 clash damage here.'],
+  ['Monsoon Herald', 'water', 4, 6, 'rare', 'sap', 'Rival cards here lose 1 each.'],
   ['Pearl Diver', 'water', 2, 3, 'common', 'draw', 'Draw a card.'],
   ['Kite Runner', 'wind', 2, 3, 'common', 'energy', 'Gain 1 energy this turn.'],
-  ['Cyclone Dancer', 'wind', 4, 7, 'epic', 'rally', 'Rally: allies here gain +1.'],
-  ['Ember Leech', 'fire', 3, 4, 'rare', 'drain', 'Drain: strike 1, heal 1.'],
-  ['Wildfire Sage', 'fire', 4, 6, 'rare', 'drain', 'Drain: strike 1, heal 1.'],
+  ['Cyclone Dancer', 'wind', 4, 7, 'epic', 'rally', 'Allies here gain +1 power.'],
+  ['Ember Leech', 'fire', 3, 4, 'rare', 'drain', 'Deal 1, heal 1.'],
+  ['Wildfire Sage', 'fire', 4, 6, 'rare', 'drain', 'Deal 1, heal 1.'],
+  ['Summit Cartographer', 'mountain', 2, 3, 'rare', 'surge', 'Surge: +1 per ally already here.'],
+  ['Obsidian Gate', 'mountain', 4, 7, 'epic', 'guard', 'Block 1 clash damage here.'],
+  ['Undertow Oracle', 'water', 3, 4, 'rare', 'surge', 'Surge: +1 per ally already here.'],
+  ['Glasswater Eel', 'water', 2, 4, 'common', 'drain', 'Deal 1, heal 1.'],
+  ['Banner Kite', 'wind', 3, 4, 'rare', 'surge', 'Surge: +1 per ally already here.'],
+  ['Zephyr Duelist', 'wind', 4, 6, 'rare', 'pierce', 'This lane strikes up to 4.'],
+  ['Cinder Herald', 'fire', 2, 3, 'rare', 'surge', 'Surge: +1 per ally already here.'],
+  ['Pyre Archivist', 'fire', 3, 5, 'rare', 'draw', 'Draw a card.'],
 ];
 
 // One relic is drafted from three before the first turn; it bends every
@@ -99,7 +107,7 @@ export const WEATHERS = [
 export const KEYWORDS = {
   guard: '🛡 GUARD', pierce: '✦ PIERCE', sap: '❄ SAP', rally: '⚑ RALLY',
   heal: '✚ HEAL', draw: '🂠 DRAW', energy: '⚡ ENERGY', ping: '➶ STRIKE',
-  drain: '♥ DRAIN',
+  drain: '♥ DRAIN', surge: '≋ SURGE',
 };
 
 // Lane combos: cards combine in more than one way, and the badge on the

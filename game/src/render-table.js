@@ -45,8 +45,9 @@ export function cardElement(card, opts = {}) {
     '<div class="cname">' + card.name + '</div>' +
     (keyword ? '<div class="keyword kw-' + card.ability + '">' + keyword + '</div>' : '') +
     '<div class="ability">' + card.text + '</div>' +
-    (fav ? '<div class="favtag">★ +2 lane</div>' : '') +
-    (sky ? '<div class="skytag">☁ +1 sky</div>' : '') +
+    ((fav || sky) ? '<div class="tagrow">' +
+      (fav ? '<span>★ +2 lane</span>' : '') + (sky ? '<span>☁ +1 sky</span>' : '') +
+      '</div>' : '') +
     '<div class="power" title="Power">' + shownPower + '</div>';
   el.title = card.name + ' — ' + SUITS[card.suit].label + ', cost ' + card.cost +
     ', power ' + card.power + ', ' + card.rarity + '. ' + card.text;
@@ -103,15 +104,16 @@ function laneElement(state, lane, i, onLaneClick) {
   if (eCombo) eRow.insertAdjacentHTML('beforeend', '<div class="combobadge enemy">' + eCombo + '</div>');
   const vs = document.createElement('div');
   vs.className = 'vsline';
-  const verdict = pPow > ePow ? 'deal ' + clashDamage(lane.player, lane.enemy, pPow - ePow) + ' ♥'
-    : ePow > pPow ? 'take ' + clashDamage(lane.enemy, lane.player, ePow - pPow) + ' ♥'
-    : pPow > 0 ? 'tied' : '⚔ CLASH ⚔';
+  const shownP = projected !== null ? projected : pPow;
+  const verdict = shownP > ePow ? 'you deal ' + clashDamage(projected !== null && selected ? [...lane.player, selected] : lane.player, lane.enemy, shownP - ePow) + ' ♥'
+    : ePow > shownP ? 'you take ' + clashDamage(lane.enemy, lane.player, ePow - shownP) + ' ♥'
+    : shownP > 0 ? 'tied — no damage' : '⚔ CLASH ⚔';
   vs.innerHTML =
-    '<div class="total ' + (ePow > pPow ? 'ahead' : ePow < pPow ? 'behind' : '') + '">' + ePow + '</div>' +
+    '<div class="totalwrap"><div class="total ' + (ePow > pPow ? 'ahead' : ePow < pPow ? 'behind' : '') + '">' + ePow + '</div><div class="totallabel">CAPTAIN</div></div>' +
     '<div class="rule"></div><div class="vsword">' + verdict + '</div><div class="rule"></div>' +
-    '<div class="total ' + (pPow > ePow ? 'ahead' : pPow < ePow ? 'behind' : '') +
+    '<div class="totalwrap"><div class="total ' + (pPow > ePow ? 'ahead' : pPow < ePow ? 'behind' : '') +
     (projected !== null ? ' projected' : '') + '">' +
-    (projected !== null ? pPow + '→' + projected : pPow) + '</div>';
+    (projected !== null ? pPow + '→' + projected : pPow) + '</div><div class="totallabel">YOU</div></div>';
   const pRow = document.createElement('div');
   pRow.className = 'row';
   if (lane.player.length) lane.player.forEach((c) => pRow.appendChild(cardElement(c, { small: true, lane: i, weather: state.weather })));

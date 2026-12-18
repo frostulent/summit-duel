@@ -109,6 +109,10 @@ function applyAbility(card, owner, rival, laneIdx, who) {
     owner.hp = Math.min(owner.maxHp, owner.hp + 1);
     log('♥ ' + card.name + ' drains: rival -1, ' + who + ' +1.');
     if (who === 'You') { S.stats.damage += 1; S.stats.score += 15; spawnFloater('enemyBar', '-1', 'damage'); }
+  } else if (card.ability === 'surge') {
+    const gain = Math.max(0, mine.length - 1);
+    card.bonus += gain;
+    log('≋ ' + card.name + ' surges with its lane (+' + gain + ' power).');
   } else if (card.ability === 'guard') {
     log('🛡 ' + card.name + ' guards ' + LANES[laneIdx].name + ' (blocks 1 clash damage).');
   } else if (card.ability === 'pierce') {
