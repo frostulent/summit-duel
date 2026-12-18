@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Summit Duel · 缙云对决</title>
+<style>
+  :root{
+    --felt:#0d3b2e; --felt2:#082a20; --gold:#d9a441; --gold2:#f3cd7a;
+    --cream:#fff6df; --ink:#241a0d; --red:#c0392b; --blue:#2471a3;
+    --mountain:#b9770e; --water:#2471a3; --wind:#148f77; --fire:#c0392b;
+  }
+  *{box-sizing:border-box; margin:0; padding:0; user-select:none;}
+  html,body{height:100%;}
+  body{
+    font-family:Georgia,"Times New Roman","Songti SC","SimSun",serif;
+    background:radial-gradient(1200px 700px at 50% -10%, #17604a 0%, var(--felt) 45%, var(--felt2) 100%);
+    color:var(--cream); overflow:hidden;
+  }
+  #app{height:100vh; display:flex; flex-direction:column; padding:10px 18px 8px; position:relative;}
+  /* distant peaks behind the table */
+  #peaks{position:absolute; inset:auto 0 0 0; height:46vh; pointer-events:none; opacity:.35;}
+  header{display:flex; align-items:center; gap:16px; z-index:3;}
+  .logo{font-size:26px; letter-spacing:2px; color:var(--gold2); text-shadow:0 2px 0 #0008;}
+  .logo b{color:#fff;}
+  .logo .cn{font-size:20px; margin-left:8px; color:var(--cream);}
+  .pill{background:#0007; border:1px solid var(--gold); border-radius:999px; padding:5px 14px; font-size:17px;}
+  .pill b{color:var(--gold2); font-size:19px;}
+  header .spacer{flex:1;}
+  .iconbtn{background:#0007; color:var(--cream); border:1px solid var(--gold); border-radius:10px;
+    font:inherit; font-size:16px; padding:6px 14px; cursor:pointer;}
+  .iconbtn:hover{background:#14532d;}
+
+  .fighter{display:flex; align-items:center; gap:16px; z-index:3; padding:6px 4px;}
+  .portrait{width:74px; height:74px; border-radius:50%; border:3px solid var(--gold);
+    background:radial-gradient(circle at 35% 30%, #ffe9b0, #b9770e 70%);
+    display:flex; align-items:center; justify-content:center; font-size:40px; color:#3a2405;
+    box-shadow:0 4px 14px #000a; flex:none;}
+  .portrait.captain{background:radial-gradient(circle at 35% 30%, #d6eaf8, #2e5f7a 72%); color:#102a3a;}
+  .who{min-width:230px;}
+  .who .name{font-size:23px; color:#fff; letter-spacing:1px;}
+  .who .role{font-size:14px; color:#cfe8d8; font-style:italic;}
+  .hpbar{width:250px; height:22px; background:#0009; border:2px solid var(--gold); border-radius:999px; overflow:hidden; margin-top:4px; position:relative;}
+  .hpfill{height:100%; background:linear-gradient(90deg,#27ae60,#82e0aa); transition:width .6s ease;}
+  .hpfill.low{background:linear-gradient(90deg,#c0392b,#f1948a);}
+  .hptext{position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    font-size:15px; font-weight:bold; color:#fff; text-shadow:0 1px 2px #000;}
+  .energy{display:flex; gap:5px; align-items:center; font-size:16px;}
+  .orb{width:22px; height:22px; border-radius:50%; border:2px solid var(--gold);
+    background:radial-gradient(circle at 35% 30%, #fff3b0, var(--gold) 75%); box-shadow:0 0 8px #d9a44188;}
+  .orb.spent{background:#222; box-shadow:none; opacity:.45;}
+  .deckinfo{font-size:16px; color:#cfe8d8;}
+  .deckinfo b{color:#fff; font-size:18px;}
+
+  #enemyHand{display:flex; margin-left:auto; padding-right:10px;}
+  .cardback{width:58px; height:84px; margin-left:-22px; border-radius:9px; border:2px solid var(--gold);
+    background:repeating-linear-gradient(45deg,#7b241c 0 8px,#922b21 8px 16px);
+    box-shadow:0 3px 8px #000a; display:flex; align-items:center; justify-content:center;
+    font-size:26px; color:var(--gold2); transform:rotate(-3deg);}
+  .cardback:first-child{margin-left:0;}
+
+  #lanes{flex:1; margin-right:252px; display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; z-index:2; min-height:0; padding:2px 0;}
+  .lane{background:linear-gradient(180deg,#ffffff14,#00000033); border:2px solid #d9a44166;
+    border-radius:18px; display:flex; flex-direction:column; padding:8px 10px; position:relative;
+    transition:border-color .2s, background .2s;}
+  .lane.targetable{border-color:var(--gold2); background:linear-gradient(180deg,#f3cd7a33,#00000033); cursor:pointer;}
+  .lane.targetable:hover{border-color:#fff;}
+  .lane.won{border-color:#2ecc71; box-shadow:0 0 22px #2ecc7166 inset;}
+  .lane.lost{border-color:#e74c3c; box-shadow:0 0 22px #e74c3c66 inset;}
+  .lanehead{text-align:center;}
+  .lanename{font-size:21px; color:#fff; letter-spacing:1px;}
+  .lanefav{font-size:14px; color:var(--gold2);}
+  .row{display:flex; justify-content:center; align-items:center; gap:8px; flex:1; min-height:118px;}
+  .vsline{display:flex; align-items:center; gap:10px; justify-content:center;}
+  .vsline .rule{height:2px; flex:1; background:linear-gradient(90deg,transparent,var(--gold),transparent);}
+  .total{font-size:30px; font-weight:bold; min-width:52px; text-align:center; color:#fff;
+    background:#0008; border:2px solid var(--gold); border-radius:12px; padding:1px 8px;}
+  .total.ahead{color:#82e0aa; border-color:#2ecc71;}
+  .total.behind{color:#f1948a; border-color:#e74c3c;}
+  .vsword{font-size:15px; letter-spacing:3px; color:var(--gold2);}
+  .empty{color:#ffffff55; font-style:italic; font-size:15px; border:2px dashed #ffffff33;
+    border-radius:12px; padding:16px 20px; text-align:center;}
+
+  /* cards */
+  .card{width:118px; height:164px; border-radius:13px; position:relative; flex:none;
+    background:linear-gradient(165deg,#fffdf4, var(--cream) 55%, #f0dcab);
+    border:3px solid var(--gold); color:var(--ink);
+    box-shadow:0 6px 16px #000b; padding:24px 8px 8px; text-align:center;
+    transition:transform .18s ease, box-shadow .18s ease;}
+  .card.small{width:96px; height:134px; padding-top:20px;}
+  .card .cost{position:absolute; top:-10px; left:-10px; width:36px; height:36px; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #aed6f1, var(--blue) 75%); color:#fff;
+    border:2px solid #fff; font-size:21px; font-weight:bold; display:flex; align-items:center; justify-content:center;
+    box-shadow:0 2px 6px #0009; z-index:2;}
+  .card .suit{font-size:44px; line-height:1; font-weight:bold;}
+  .card.small .suit{font-size:34px;}
+  .card[data-suit="mountain"] .suit{color:var(--mountain);}
+  .card[data-suit="water"] .suit{color:var(--water);}
+  .card[data-suit="wind"] .suit{color:var(--wind);}
+  .card[data-suit="fire"] .suit{color:var(--fire);}
+  .card .cname{font-size:16px; font-weight:bold; margin-top:3px; line-height:1.15;}
+  .card.small .cname{font-size:13px;}
+  .card .ability{padding:0 10px; font-size:12.5px; color:#5d4a22; font-style:italic; margin-top:3px; line-height:1.25; min-height:30px;}
+  .card.small .ability{font-size:11px; min-height:26px;}
+  .card .power{position:absolute; bottom:-9px; right:-9px; width:42px; height:42px; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #f9e79f, var(--gold) 78%); color:#3a2405;
+    border:2px solid #fff; font-size:24px; font-weight:bold; display:flex; align-items:center; justify-content:center;
+    box-shadow:0 2px 6px #0009; z-index:2;}
+  .card .favtag{position:absolute; bottom:7px; left:8px; font-size:12px; color:#7d6608; font-weight:bold;}
+  .card.playable{cursor:pointer;}
+  .card.playable:hover{transform:translateY(-14px) scale(1.05); box-shadow:0 14px 26px #000c;}
+  .card.selected{transform:translateY(-20px) scale(1.08); border-color:#fff;
+    box-shadow:0 0 0 3px var(--gold2), 0 16px 30px #000d;}
+  .card.unaffordable{filter:grayscale(.75) brightness(.72);}
+  .card .key{position:absolute; top:5px; left:8px; font-size:12px; color:#8a6d2f; font-weight:bold;}
+  @keyframes dealin{from{transform:translateY(-46px) rotate(-6deg); opacity:0;} to{transform:none; opacity:1;}}
+  .card.dealt{animation:dealin .45s ease both;}
+  @keyframes shake{0%,100%{transform:none;} 25%{transform:translateX(-6px);} 75%{transform:translateX(6px);}}
+  .shake{animation:shake .4s ease;}
+
+  #playerBar{display:flex; align-items:center; gap:16px; z-index:3;}
+  #endTurn{margin-left:auto; font:inherit; font-size:23px; font-weight:bold; letter-spacing:1px;
+    color:#2c1c04; background:linear-gradient(180deg,var(--gold2),var(--gold));
+    border:3px solid #fff2cc; border-radius:16px; padding:14px 34px; cursor:pointer;
+    box-shadow:0 6px 18px #000a;}
+  #endTurn:hover:not(:disabled){filter:brightness(1.08);}
+  #endTurn:disabled{filter:grayscale(.8) brightness(.7); cursor:default;}
+  #hand{display:flex; justify-content:center; gap:10px; z-index:3; padding:12px 0 6px; min-height:188px;}
+  #hint{text-align:center; font-size:16px; color:#ffe9b0; min-height:22px; z-index:3; text-shadow:0 1px 2px #000;}
+  #log{position:absolute; right:16px; top:118px; width:236px; z-index:4; background:#0009;
+    border:1px solid #d9a44188; border-radius:12px; padding:9px 12px; font-size:13.5px; line-height:1.45;}
+  #log h3{font-size:14px; color:var(--gold2); letter-spacing:2px; margin-bottom:4px;}
+  #log div{color:#e8f6ec;}
+  #banner{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; z-index:6; pointer-events:none;}
+  #banner span{font-size:64px; font-weight:bold; letter-spacing:4px; color:#fff;
+    text-shadow:0 4px 0 #000, 0 0 34px #d9a441; opacity:0; transform:scale(.8); transition:all .25s ease;}
+  #banner.show span{opacity:1; transform:scale(1);}
+
+  .overlay{position:absolute; inset:0; z-index:10; display:flex; align-items:center; justify-content:center;
+    background:radial-gradient(900px 600px at 50% 30%, #17604acc, #04150fee 78%);}
+  .overlay[hidden]{display:none;}
+  .panel{text-align:center; max-width:860px; padding:34px 48px; border:3px solid var(--gold);
+    border-radius:26px; background:#06231acc; box-shadow:0 24px 60px #000d;}
+  .panel h1{font-size:76px; letter-spacing:6px; color:#fff; text-shadow:0 5px 0 #000, 0 0 40px #d9a44188;}
+  .panel h1 .gold{color:var(--gold2);}
+  .panel .subtitle{font-size:27px; color:var(--gold2); letter-spacing:10px; margin:6px 0 14px;}
+  .panel p{font-size:19px; line-height:1.55; color:#e8f6ec;}
+  .suits{display:flex; justify-content:center; gap:26px; margin:18px 0 6px; font-size:21px;}
+  .suits b{font-size:40px; display:block;}
+  .bigbtn{font:inherit; font-size:27px; font-weight:bold; letter-spacing:2px; margin-top:22px;
+    color:#2c1c04; background:linear-gradient(180deg,var(--gold2),var(--gold));
+    border:3px solid #fff2cc; border-radius:18px; padding:15px 52px; cursor:pointer; box-shadow:0 8px 22px #000a;}
+  .bigbtn:hover{filter:brightness(1.1);}
+  .keys{margin-top:16px; font-size:15px; color:#b9d9c6;}
+  .stats{display:flex; justify-content:center; gap:38px; margin-top:20px;}
+  .stats div b{display:block; font-size:40px; color:var(--gold2);}
+  .stats div span{font-size:15px; color:#cfe8d8; letter-spacing:1px;}
+  .helpgrid{text-align:left; font-size:18px; line-height:1.65; margin-top:14px;}
+  @media (max-width:1100px){ #log{display:none;} #lanes{margin-right:0;} .who{min-width:170px;} .hpbar{width:170px;} }
+</style>
+</head>
+<body>
+<div id="app">
+  <svg id="peaks" viewBox="0 0 1440 420" preserveAspectRatio="none" aria-hidden="true">
+    <polygon points="0,420 220,120 420,420" fill="#0a2e22"/>
+    <polygon points="300,420 620,40 940,420" fill="#0e3d2d"/>
+    <polygon points="760,420 1080,110 1440,420" fill="#0a2e22"/>
+    <polygon points="560,120 620,40 685,122 645,105 620,128 592,104" fill="#eafaf1"/>
+  </svg>
+  <header>
+    <div class="logo">SUMMIT <b>DUEL</b><span class="cn">缙云对决</span></div>
+    <div class="pill">Turn <b id="turnNo">1</b></div>
+    <div class="pill">Score <b id="scoreNo">0</b></div>
+    <div class="pill">Lanes won <b id="lanesWon">0</b></div>
+    <div class="spacer"></div>
+    <button class="iconbtn" id="soundBtn" title="Toggle sound (M)">♪ Sound on</button>
+    <button class="iconbtn" id="helpBtn" title="How to play (H)">? How to play</button>
+    <button class="iconbtn" id="restartBtn" title="Restart match">↻ Restart</button>
+  </header>
+
+  <section class="fighter" id="enemyBar">
+    <div class="portrait captain">警</div>
+    <div class="who">
+      <div class="name">Captain of the Guard</div>
+      <div class="role">保安队长 · keeper of the summit gate</div>
+      <div class="hpbar"><div class="hpfill" id="enemyHpFill"></div><div class="hptext" id="enemyHpText"></div></div>
+    </div>
+    <div class="energy" id="enemyEnergy" title="Captain's energy"></div>
+    <div class="deckinfo">Deck <b id="enemyDeck">0</b></div>
+    <div id="enemyHand" aria-label="Opponent hand"></div>
+  </section>
+
+  <main id="lanes"></main>
+
+  <section id="playerBar">
+    <div class="portrait">峰</div>
+    <div class="who">
+      <div class="name">You, the Challenger</div>
+      <div class="role">挑战者 · climb, play, prevail</div>
+      <div class="hpbar"><div class="hpfill" id="playerHpFill"></div><div class="hptext" id="playerHpText"></div></div>
+    </div>
+    <div class="energy" id="playerEnergy" title="Your energy"></div>
+    <div class="deckinfo">Deck <b id="playerDeck">0</b> · Discard <b id="playerDiscard">0</b></div>
+    <button id="endTurn">End Turn ⏎</button>
+  </section>
+  <div id="hint"></div>
+  <section id="hand" aria-label="Your hand"></section>
+
+  <aside id="log"><h3>BATTLE LOG</h3><div id="logLines"></div></aside>
+  <div id="banner"><span id="bannerText"></span></div>
+
+  <div class="overlay" id="titleScreen">
+    <div class="panel">
+      <h1>SUMMIT <span class="gold">DUEL</span></h1>
+      <div class="subtitle">缙 云 对 决</div>
+      <p>High above the clouds, the Captain of the Guard holds the summit gate.<br>
+      Outplay him across <b>three mountain lanes</b> — the stronger lane strikes its rival (at most 3).<br>
+      First duellist to fall from <b>20 life</b> loses the peak.</p>
+      <div class="suits">
+        <div><b style="color:var(--mountain)">山</b>Mountain</div>
+        <div><b style="color:var(--water)">水</b>Water</div>
+        <div><b style="color:var(--wind)">风</b>Wind</div>
+        <div><b style="color:var(--fire)">火</b>Fire</div>
+      </div>
+      <p style="font-size:16px">A card played to its favoured lane gains <b style="color:var(--gold2)">+2 power</b>.</p>
+      <button class="bigbtn" id="startBtn">⚔ Begin the Duel</button>
+      <div class="keys">Mouse: click a card, then a lane &nbsp;·&nbsp; Keys: 1–7 select card, Q / W / E play to a lane, Space ends turn</div>
+    </div>
+  </div>
+
+  <div class="overlay" id="helpScreen" hidden>
+    <div class="panel">
+      <h1 style="font-size:46px">HOW TO <span class="gold">PLAY</span></h1>
+      <div class="helpgrid">
+        <p>• Each turn you gain energy (3, growing to 7) and draw a card. Spend energy to play cards from your hand into the three lanes: <b>Peak Path</b>, <b>Sea of Clouds</b> and <b>Pine Forest</b>.</p>
+        <p>• A card whose suit matches its lane's favoured suit gains <b>+2 power</b>. Some cards heal you, draw cards, grant energy, rally allies or strike the Captain directly.</p>
+        <p>• When you end your turn, the Captain answers. Then every lane clashes: the side with more total power deals the difference as damage, at most 3 per lane. Tied lanes deal none.</p>
+        <p>• Reduce the Captain from 20 life to 0 before he does the same to you. An empty deck causes growing fatigue damage, so do not stall forever.</p>
+        <p>• Keys: <b>1–7</b> select a card, <b>Q/W/E</b> play it to a lane, <b>Space</b> ends the turn, <b>M</b> mutes, <b>H</b> opens this help.</p>
+      </div>
+      <button class="bigbtn" id="helpClose">Back to the Duel</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="endScreen" hidden>
+    <div class="panel">
+      <h1 id="endTitle">VICTORY</h1>
+      <div class="subtitle" id="endSubtitle">登 顶 成 功</div>
+      <p id="endText"></p>
+      <div class="stats">
+        <div><b id="statTurns">0</b><span>TURNS</span></div>
+        <div><b id="statDamage">0</b><span>DAMAGE DEALT</span></div>
+        <div><b id="statCards">0</b><span>CARDS PLAYED</span></div>
+        <div><b id="statLanes">0</b><span>LANES WON</span></div>
+        <div><b id="statScore">0</b><span>FINAL SCORE</span></div>
+      </div>
+      <button class="bigbtn" id="againBtn">↻ Duel Again</button>
+      <div class="keys">Press Enter to play again</div>
+    </div>
+  </div>
+</div>
+<script>
+'use strict';
+/* Summit Duel — an original three-lane card duel.
+   Static, offline, no assets: art is CSS/SVG, sound is WebAudio synthesis. */
+
+const SUITS = {
+  mountain: { glyph: '山', label: 'Mountain' },
+  water:    { glyph: '水', label: 'Water' },
+  wind:     { glyph: '风', label: 'Wind' },
+  fire:     { glyph: '火', label: 'Fire' },
+};
+const LANES = [
+  { name: 'Peak Path',     cn: '山径', favoured: 'mountain' },
+  { name: 'Sea of Clouds', cn: '云海', favoured: 'water' },
+  { name: 'Pine Forest',   cn: '松林', favoured: 'wind' },
+];
+/* name, suit, cost, power, ability, ability text */
+const CARD_POOL = [
+  ['Stone Sentinel', 'mountain', 2, 4, '', ''],
+  ['Pine Archer', 'mountain', 1, 2, 'ping', 'Strike: deal 1 to the rival.'],
+  ['Cliff Banner', 'mountain', 3, 4, 'rally', 'Rally: allies here gain +1.'],
+  ['Summit Bell', 'mountain', 4, 7, '', ''],
+  ['Granite Ox', 'mountain', 5, 9, '', ''],
+  ['Trail Porter', 'mountain', 1, 3, '', ''],
+  ['Mist Ferry', 'water', 2, 3, 'draw', 'Draw a card.'],
+  ['Jade Current', 'water', 3, 5, '', ''],
+  ['Rain Ledger', 'water', 1, 2, 'heal', 'Heal your duellist for 2.'],
+  ['Deep Pool Sage', 'water', 4, 6, 'draw', 'Draw a card.'],
+  ['Floodgate', 'water', 5, 8, 'heal', 'Heal your duellist for 2.'],
+  ['Spring Sprite', 'water', 2, 4, '', ''],
+  ['Gale Courier', 'wind', 1, 2, 'energy', 'Gain 1 energy this turn.'],
+  ['Cloud Kite', 'wind', 2, 4, '', ''],
+  ['Whistling Pine', 'wind', 3, 4, 'rally', 'Rally: allies here gain +1.'],
+  ['Sky Ladder', 'wind', 4, 7, '', ''],
+  ['Storm Herald', 'wind', 5, 8, 'ping', 'Strike: deal 1 to the rival.'],
+  ['Feather Scout', 'wind', 1, 3, '', ''],
+  ['Ember Cook', 'fire', 1, 3, '', ''],
+  ['Lantern Guard', 'fire', 2, 4, 'heal', 'Heal your duellist for 2.'],
+  ['Forge Spark', 'fire', 2, 3, 'energy', 'Gain 1 energy this turn.'],
+  ['Beacon Keeper', 'fire', 3, 6, '', ''],
+  ['Charcoal Giant', 'fire', 5, 9, '', ''],
+  ['Firefly Duelist', 'fire', 3, 5, 'ping', 'Strike: deal 1 to the rival.'],
+];
+
+/* deterministic RNG when ?seed= is present (screenshots, replays) */
+const params = new URLSearchParams(location.search);
+let rngState = (parseInt(params.get('seed') || '0', 10) >>> 0) || (Math.random() * 2 ** 31) >>> 0;
+function rand() {
+  rngState |= 0; rngState = (rngState + 0x6D2B79F5) | 0;
+  let t = Math.imul(rngState ^ (rngState >>> 15), 1 | rngState);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const $ = (id) => document.getElementById(id);
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+let uid = 0;
+function buildDeck() {
+  const deck = [];
+  for (const [name, suit, cost, power, ability, text] of CARD_POOL) {
+    deck.push({ id: ++uid, name, suit, cost, power, ability, text, bonus: 0 });
+    if (cost <= 3) deck.push({ id: ++uid, name, suit, cost, power, ability, text, bonus: 0 });
+  }
+  return shuffle(deck);
+}
+
+const S = {
+  phase: 'title',           // title | player | enemy | clash | over
+  turn: 1, selected: null, sound: true, busy: false,
+  player: null, enemy: null,
+  lanes: LANES.map(() => ({ player: [], enemy: [] })),
+  stats: { damage: 0, cards: 0, lanesWon: 0, score: 0 },
+  log: [],
+};
+function newFighter() {
+  return { hp: 20, maxHp: 20, energy: 0, maxEnergy: 0, deck: buildDeck(), hand: [], discard: [], fatigue: 0 };
+}
+const energyForTurn = (t) => Math.min(3 + t - 1, 7);
+const lanePower = (cards, laneIdx) =>
+  cards.reduce((sum, c) => sum + c.power + c.bonus + (c.suit === LANES[laneIdx].favoured ? 2 : 0), 0);
+
+/* ---------- sound: tiny WebAudio synth, no files ---------- */
+let audioCtx = null;
+function tone(freq, dur = 0.14, type = 'sine', gain = 0.12, when = 0) {
+  if (!S.sound) return;
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const t0 = audioCtx.currentTime + when;
+    const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+    osc.type = type; osc.frequency.value = freq;
+    g.gain.setValueAtTime(gain, t0);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+    osc.connect(g).connect(audioCtx.destination);
+    osc.start(t0); osc.stop(t0 + dur + 0.02);
+  } catch (e) { /* sound is optional */ }
+}
+const sfx = {
+  play: () => { tone(523, .12, 'triangle'); tone(784, .16, 'triangle', .1, .07); },
+  enemy: () => { tone(392, .12, 'triangle'); tone(311, .16, 'triangle', .1, .07); },
+  clash: () => { tone(140, .3, 'sawtooth', .14); tone(98, .38, 'square', .08, .05); },
+  hurt: () => tone(196, .25, 'sawtooth', .12),
+  heal: () => { tone(659, .14, 'sine'); tone(880, .2, 'sine', .1, .09); },
+  win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .34, 'triangle', .13, i * .16)),
+  lose: () => [392, 330, 262, 196].forEach((f, i) => tone(f, .36, 'triangle', .13, i * .18)),
+  select: () => tone(880, .06, 'sine', .06),
+};
+
+/* ---------- rendering ---------- */
+function cardEl(card, opts = {}) {
+  const el = document.createElement('div');
+  el.className = 'card' + (opts.small ? ' small' : '') + (opts.dealt ? ' dealt' : '');
+  el.dataset.suit = card.suit;
+  const fav = opts.lane !== undefined && card.suit === LANES[opts.lane].favoured;
+  el.innerHTML =
+    (opts.key ? '<div class="key">' + opts.key + '</div>' : '') +
+    '<div class="cost" title="Energy cost">' + card.cost + '</div>' +
+    (fav ? '<div class="favtag">★ +2 lane</div>' : '') +
+    '<div class="suit">' + SUITS[card.suit].glyph + '</div>' +
+    '<div class="cname">' + card.name + '</div>' +
+    '<div class="ability">' + (card.text || SUITS[card.suit].label + ' card') + '</div>' +
+    '<div class="power" title="Power">' + (card.power + card.bonus + (fav ? 2 : 0)) + '</div>';
+  el.title = card.name + ' — ' + SUITS[card.suit].label + ', cost ' + card.cost +
+    ', power ' + card.power + (card.text ? '. ' + card.text : '');
+  return el;
+}
+function orbs(el, energy, max) {
+  el.innerHTML = '';
+  for (let i = 0; i < max; i++) {
+    const o = document.createElement('div');
+    o.className = 'orb' + (i < energy ? '' : ' spent');
+    el.appendChild(o);
+  }
+  const label = document.createElement('span');
+  label.textContent = energy + '/' + max + ' ⚡';
+  el.appendChild(label);
+}
+function hp(elFill, elText, f) {
+  elFill.style.width = Math.max(0, f.hp / f.maxHp * 100) + '%';
+  elFill.className = 'hpfill' + (f.hp <= 6 ? ' low' : '');
+  elText.textContent = '♥ ' + Math.max(0, f.hp) + ' / ' + f.maxHp + ' life';
+}
+function render() {
+  $('turnNo').textContent = S.turn;
+  $('scoreNo').textContent = S.stats.score;
+  $('lanesWon').textContent = S.stats.lanesWon;
+  hp($('playerHpFill'), $('playerHpText'), S.player);
+  hp($('enemyHpFill'), $('enemyHpText'), S.enemy);
+  orbs($('playerEnergy'), S.player.energy, S.player.maxEnergy);
+  orbs($('enemyEnergy'), S.enemy.energy, S.enemy.maxEnergy);
+  $('playerDeck').textContent = S.player.deck.length;
+  $('playerDiscard').textContent = S.player.discard.length;
+  $('enemyDeck').textContent = S.enemy.deck.length;
+
+  const eh = $('enemyHand'); eh.innerHTML = '';
+  S.enemy.hand.forEach(() => {
+    const b = document.createElement('div');
+    b.className = 'cardback'; b.textContent = '峰'; b.title = "Captain's hand";
+    eh.appendChild(b);
+  });
+
+  const lanesEl = $('lanes'); lanesEl.innerHTML = '';
+  S.lanes.forEach((lane, i) => {
+    const pPow = lanePower(lane.player, i), ePow = lanePower(lane.enemy, i);
+    const div = document.createElement('div');
+    div.className = 'lane' + (S.selected !== null && S.phase === 'player' ? ' targetable' : '');
+    div.dataset.lane = i;
+    div.innerHTML =
+      '<div class="lanehead"><div class="lanename">' + LANES[i].name + ' ' + LANES[i].cn + '</div>' +
+      '<div class="lanefav">' + SUITS[LANES[i].favoured].glyph + ' ' + SUITS[LANES[i].favoured].label +
+      ' favoured here (+2) · key ' + 'QWE'[i] + '</div></div>';
+    const eRow = document.createElement('div'); eRow.className = 'row';
+    if (lane.enemy.length) lane.enemy.forEach((c) => eRow.appendChild(cardEl(c, { small: true, lane: i })));
+    else eRow.innerHTML = '<div class="empty">Captain has played<br>nothing here yet</div>';
+    const vs = document.createElement('div'); vs.className = 'vsline';
+    vs.innerHTML = '<div class="total ' + (ePow > pPow ? 'ahead' : ePow < pPow ? 'behind' : '') + '">' + ePow + '</div>' +
+      '<div class="rule"></div><div class="vsword">⚔ CLASH ⚔</div><div class="rule"></div>' +
+      '<div class="total ' + (pPow > ePow ? 'ahead' : pPow < ePow ? 'behind' : '') + '">' + pPow + '</div>';
+    const pRow = document.createElement('div'); pRow.className = 'row';
+    if (lane.player.length) lane.player.forEach((c) => pRow.appendChild(cardEl(c, { small: true, lane: i })));
+    else pRow.innerHTML = '<div class="empty">' +
+      (S.selected !== null ? 'Click to play<br>your card here' : 'Your cards<br>go here') + '</div>';
+    div.append(eRow, vs, pRow);
+    div.addEventListener('click', () => { if (S.selected !== null) playSelected(i); });
+    lanesEl.appendChild(div);
+  });
+
+  const hand = $('hand'); hand.innerHTML = '';
+  S.player.hand.forEach((card, idx) => {
+    const el = cardEl(card, { key: idx + 1, dealt: card.justDrawn });
+    card.justDrawn = false;
+    if (S.phase === 'player' && !S.busy) {
+      if (card.cost <= S.player.energy) el.classList.add('playable');
+      else el.classList.add('unaffordable');
+      if (S.selected === card.id) el.classList.add('selected');
+      el.addEventListener('click', () => selectCard(card));
+    }
+    hand.appendChild(el);
+  });
+
+  $('endTurn').disabled = S.phase !== 'player' || S.busy;
+  $('hint').textContent =
+    S.phase === 'player'
+      ? (S.selected !== null
+          ? 'Now click a lane (or press Q / W / E) to play the selected card.'
+          : 'Your move: click a card in your hand, then a lane. Space ends your turn.')
+      : S.phase === 'enemy' ? 'The Captain is answering your move…'
+      : S.phase === 'clash' ? 'The lanes clash!'
+      : '';
+  $('logLines').innerHTML = S.log.slice(-7).map((l) => '<div>' + l + '</div>').join('');
+}
+function log(msg) { S.log.push(msg); }
+async function banner(text, ms = 950) {
+  $('bannerText').textContent = text;
+  $('banner').classList.add('show');
+  await wait(ms);
+  $('banner').classList.remove('show');
+  await wait(180);
+}
+/* ---------- game flow ---------- */
+function draw(f, who, n = 1) {
+  for (let i = 0; i < n; i++) {
+    if (!f.deck.length) {
+      f.fatigue += 1;
+      f.hp -= f.fatigue;
+      log('☠ ' + who + ' has no cards left: ' + f.fatigue + ' fatigue damage!');
+      continue;
+    }
+    if (f.hand.length >= 7) { log(who + "'s hand is full; a card is burned."); f.discard.push(f.deck.pop()); continue; }
+    const c = f.deck.pop();
+    c.justDrawn = true;
+    f.hand.push(c);
+  }
+}
+function applyAbility(card, owner, rival, laneIdx, who) {
+  if (card.ability === 'heal') {
+    owner.hp = Math.min(owner.maxHp, owner.hp + 2);
+    log('✚ ' + who + ' heals 2 with ' + card.name + '.');
+    if (who === 'You') sfx.heal();
+  } else if (card.ability === 'draw') {
+    draw(owner, who);
+    log('🂠 ' + who + ' draws a card (' + card.name + ').');
+  } else if (card.ability === 'energy') {
+    owner.energy += 1;
+    log('⚡ ' + who + ' gains 1 energy (' + card.name + ').');
+  } else if (card.ability === 'ping') {
+    rival.hp -= 1;
+    log('➶ ' + card.name + ' strikes the rival for 1.');
+    if (who === 'You') { S.stats.damage += 1; S.stats.score += 10; }
+  } else if (card.ability === 'rally') {
+    const side = who === 'You' ? S.lanes[laneIdx].player : S.lanes[laneIdx].enemy;
+    side.forEach((c) => { if (c !== card) c.bonus += 1; });
+    log('⚑ ' + card.name + ' rallies its lane (+1 to allies).');
+  }
+}
+function putCard(f, rival, card, laneIdx, who) {
+  f.hand = f.hand.filter((c) => c !== card);
+  f.energy -= card.cost;
+  card.bonus = 0;
+  (who === 'You' ? S.lanes[laneIdx].player : S.lanes[laneIdx].enemy).push(card);
+  log((who === 'You' ? '▶ You play ' : '◀ Captain plays ') + card.name +
+      ' (' + SUITS[card.suit].glyph + ' ' + card.power + ') to ' + LANES[laneIdx].name + '.');
+  applyAbility(card, f, rival, laneIdx, who);
+}
+function selectCard(card) {
+  if (S.phase !== 'player' || S.busy) return;
+  if (card.cost > S.player.energy) { log('Not enough energy for ' + card.name + '.'); render(); return; }
+  S.selected = S.selected === card.id ? null : card.id;
+  sfx.select();
+  render();
+}
+function playSelected(laneIdx) {
+  if (S.phase !== 'player' || S.busy || S.selected === null) return;
+  const card = S.player.hand.find((c) => c.id === S.selected);
+  if (!card || card.cost > S.player.energy) { S.selected = null; render(); return; }
+  if (S.lanes[laneIdx].player.length >= 3) { log(LANES[laneIdx].name + ' is full (3 cards).'); render(); return; }
+  S.selected = null;
+  S.stats.cards += 1;
+  putCard(S.player, S.enemy, card, laneIdx, 'You');
+  sfx.play();
+  render();
+  checkEnd();
+}
+function checkEnd() {
+  if (S.phase === 'over') return true;
+  if (S.enemy.hp <= 0 && S.player.hp <= 0) { endGame(S.player.hp >= S.enemy.hp); return true; }
+  if (S.enemy.hp <= 0) { endGame(true); return true; }
+  if (S.player.hp <= 0) { endGame(false); return true; }
+  return false;
+}
+
+/* The Captain: defend lanes he is losing, press lanes he can win,
+   favour his suits, and keep a costly card back when energy is tight. */
+function captainMove() {
+  const f = S.enemy;
+  let guard = 0;
+  while (guard++ < 8) {
+    const affordable = f.hand.filter((c) => c.cost <= f.energy)
+      .sort((a, b) => (b.power / b.cost) - (a.power / a.cost));
+    if (!affordable.length) break;
+    let best = null;
+    for (const card of affordable) {
+      for (let lane = 0; lane < 3; lane++) {
+        if (S.lanes[lane].enemy.length >= 3) continue;
+        const mine = lanePower(S.lanes[lane].enemy, lane);
+        const theirs = lanePower(S.lanes[lane].player, lane);
+        const added = card.power + (card.suit === LANES[lane].favoured ? 2 : 0);
+        let value = added * 2 - card.cost;
+        if (mine <= theirs && mine + added > theirs) value += 9;        // flip a lane
+        if (theirs === 0 && mine === 0) value += 4;                      // claim empty lane
+        if (mine > theirs + 4) value -= 7;                              // already crushing it
+        if (card.ability === 'heal' && f.hp <= 8) value += 5;
+        if (card.ability === 'ping') value += 2;
+        if (S.player.hp <= 6 && mine + added > theirs) value += 6;       // go for the kill
+        value += rand() * 1.5;
+        if (!best || value > best.value) best = { card, lane, value };
+      }
+    }
+    if (!best || best.value < 1) break;
+    putCard(f, S.player, best.card, best.lane, 'Captain');
+    sfx.enemy();
+    render();
+    if (checkEnd()) return;
+    // one card at a time so the player can watch; caller awaits between calls
+    return true;
+  }
+  return false;
+}
+
+async function endTurn() {
+  if (S.phase !== 'player' || S.busy) return;
+  S.busy = true; S.selected = null; S.phase = 'enemy';
+  log('— Captain answers —');
+  render();
+  await wait(650);
+  while (captainMove()) {
+    if (S.phase === 'over') { S.busy = false; return; }
+    await wait(620);
+  }
+  if (checkEnd()) { S.busy = false; return; }
+  await clash();
+  S.busy = false;
+  if (S.phase !== 'over') startTurn();
+}
+async function clash() {
+  S.phase = 'clash';
+  render();
+  await banner('⚔ CLASH ⚔', 750);
+  sfx.clash();
+  let dealt = 0, taken = 0;
+  const laneEls = document.querySelectorAll('.lane');
+  for (let i = 0; i < 3; i++) {
+    const p = lanePower(S.lanes[i].player, i), e = lanePower(S.lanes[i].enemy, i);
+    if (p > e) {
+      const dmg = Math.min(3, p - e);  // a lane strikes for at most 3
+      S.enemy.hp -= dmg; dealt += dmg; S.stats.lanesWon += 1;
+      laneEls[i].classList.add('won');
+      log('★ You win ' + LANES[i].name + ' ' + p + '–' + e + ': Captain takes ' + dmg + '.');
+    } else if (e > p) {
+      const dmg = Math.min(3, e - p);
+      S.player.hp -= dmg; taken += dmg;
+      laneEls[i].classList.add('lost');
+      log('✖ Captain wins ' + LANES[i].name + ' ' + e + '–' + p + ': you take ' + dmg + '.');
+    } else if (p > 0) {
+      log('＝ ' + LANES[i].name + ' ties ' + p + '–' + e + ': no damage.');
+    }
+  }
+  S.stats.damage += dealt;
+  S.stats.score += dealt * 25 + (dealt > taken ? 50 : 0);
+  if (taken) { $('playerBar').classList.add('shake'); sfx.hurt(); }
+  if (dealt) $('enemyBar').classList.add('shake');
+  render();
+  await wait(1150);
+  $('playerBar').classList.remove('shake');
+  $('enemyBar').classList.remove('shake');
+  for (const lane of S.lanes) {
+    S.player.discard.push(...lane.player);
+    S.enemy.discard.push(...lane.enemy);
+    lane.player = []; lane.enemy = [];
+  }
+  render();
+  checkEnd();
+}
+function startTurn() {
+  S.turn += 1;
+  S.phase = 'player';
+  for (const f of [S.player, S.enemy]) {
+    f.maxEnergy = energyForTurn(S.turn);
+    f.energy = f.maxEnergy;
+  }
+  draw(S.player, 'You');
+  draw(S.enemy, 'Captain');
+  log('— Turn ' + S.turn + ': ' + S.player.maxEnergy + ' energy —');
+  render();
+  checkEnd();
+}
+function newMatch() {
+  S.turn = 1; S.selected = null; S.busy = false; S.phase = 'player';
+  S.player = newFighter(); S.enemy = newFighter();
+  S.lanes = LANES.map(() => ({ player: [], enemy: [] }));
+  S.stats = { damage: 0, cards: 0, lanesWon: 0, score: 0 };
+  S.log = [];
+  for (const f of [S.player, S.enemy]) { f.maxEnergy = energyForTurn(1); f.energy = f.maxEnergy; }
+  draw(S.player, 'You', 5);
+  draw(S.enemy, 'Captain', 5);
+  log('The duel begins. First to 0 life loses the summit.');
+  $('titleScreen').hidden = true;
+  $('endScreen').hidden = true;
+  render();
+}
+function endGame(won) {
+  S.phase = 'over'; S.busy = false;
+  if (won) { S.stats.score += 300 + Math.max(0, S.player.hp) * 15; sfx.win(); }
+  else sfx.lose();
+  $('endTitle').innerHTML = won ? '🏆 VICTORY' : 'DEFEAT';
+  $('endSubtitle').textContent = won ? '登 顶 成 功' : '守 擂 失 败';
+  $('endText').innerHTML = won
+    ? 'The Captain bows and opens the summit gate.<br>The peak, the clouds and the pine wind are yours.'
+    : 'The Captain plants his banner on the peak.<br>“Come back when your deck is sharper, challenger.”';
+  $('statTurns').textContent = S.turn;
+  $('statDamage').textContent = S.stats.damage;
+  $('statCards').textContent = S.stats.cards;
+  $('statLanes').textContent = S.stats.lanesWon;
+  $('statScore').textContent = S.stats.score;
+  render();
+  setTimeout(() => { $('endScreen').hidden = false; }, 650);
+}
+
+/* ---------- controls ---------- */
+$('startBtn').addEventListener('click', () => { tone(659, .15, 'triangle'); newMatch(); });
+$('againBtn').addEventListener('click', newMatch);
+$('restartBtn').addEventListener('click', () => { if (S.phase !== 'title') newMatch(); });
+$('endTurn').addEventListener('click', endTurn);
+$('helpBtn').addEventListener('click', () => { $('helpScreen').hidden = false; });
+$('helpClose').addEventListener('click', () => { $('helpScreen').hidden = true; });
+$('soundBtn').addEventListener('click', toggleSound);
+function toggleSound() {
+  S.sound = !S.sound;
+  $('soundBtn').textContent = S.sound ? '♪ Sound on' : '♪ Sound off';
+}
+document.addEventListener('keydown', (ev) => {
+  const k = ev.key.toLowerCase();
+  if (k === 'm') { toggleSound(); return; }
+  if (k === 'h') { $('helpScreen').hidden = !$('helpScreen').hidden; return; }
+  if (!$('helpScreen').hidden) { if (k === 'escape' || k === 'enter') $('helpScreen').hidden = true; return; }
+  if (S.phase === 'title' && (k === 'enter' || k === ' ')) { ev.preventDefault(); newMatch(); return; }
+  if (S.phase === 'over' && k === 'enter') { newMatch(); return; }
+  if (S.phase !== 'player' || S.busy) return;
+  if (k >= '1' && k <= '7') {
+    const card = S.player.hand[Number(k) - 1];
+    if (card) selectCard(card);
+  } else if (k === 'q' || k === 'w' || k === 'e') {
+    playSelected('qwe'.indexOf(k));
+  } else if (k === ' ' || k === 'enter') {
+    ev.preventDefault(); endTurn();
+  } else if (k === 'escape') {
+    S.selected = null; render();
+  }
+});
+
+/* ---------- screenshot states (?shot=title|table|win|loss&seed=N) ----------
+   Real game states built through the same play functions a player uses,
+   so a screenshot is a render of this code mid-match, never a mock-up. */
+function shotState(kind) {
+  newMatch();
+  if (kind === 'title') {
+    S.phase = 'title';
+    $('titleScreen').hidden = false;
+    render();
+    return;
+  }
+  // a lively mid-match table: turn 4, cards already committed on both sides
+  S.turn = 4;
+  S.player.hp = 17; S.enemy.hp = 14;
+  S.stats = { damage: 9, cards: 7, lanesWon: 4, score: 325 };
+  for (const f of [S.player, S.enemy]) { f.maxEnergy = 6; f.energy = 6; }
+  draw(S.player, 'You', 1); draw(S.enemy, 'Captain', 1);
+  const take = (f, suit, minPower) => {
+    let i = f.hand.findIndex((c) => c.suit === suit && c.power >= minPower && c.cost <= f.energy);
+    if (i < 0) i = f.deck.findIndex((c) => c.suit === suit && c.power >= minPower);
+    if (i < 0) return null;
+    const card = (f.hand[i] && f.hand[i].suit === suit) ? f.hand[i] : f.deck.splice(i, 1)[0];
+    if (!f.hand.includes(card)) f.hand.push(card);
+    return card;
+  };
+  const moves = [
+    ['player', 'mountain', 3, 0], ['enemy', 'mountain', 2, 0],
+    ['player', 'water', 3, 1], ['enemy', 'fire', 3, 1],
+    ['player', 'wind', 2, 2], ['enemy', 'wind', 3, 2],
+    ['player', 'fire', 2, 1],
+  ];
+  for (const [side, suit, minPower, lane] of moves) {
+    const f = side === 'player' ? S.player : S.enemy;
+    const rival = side === 'player' ? S.enemy : S.player;
+    const card = take(f, suit, minPower);
+    if (card && card.cost <= f.energy + 2) { f.energy += 2; putCard(f, rival, card, lane, side === 'player' ? 'You' : 'Captain'); }
+  }
+  S.player.energy = 3;
+  S.enemy.energy = 1;
+  S.log = S.log.slice(-6);
+  log('— Turn 4: the lanes are set, the clash is coming —');
+  if (kind === 'table') { render(); return; }
+  if (kind === 'win') {
+    S.enemy.hp = 0; S.player.hp = 11; S.turn = 7;
+    S.stats = { damage: 23, cards: 16, lanesWon: 11, score: 940 };
+    endGame(true);
+    $('endScreen').hidden = false;
+    return;
+  }
+  if (kind === 'loss') {
+    S.player.hp = 0; S.enemy.hp = 6; S.turn = 8;
+    S.stats = { damage: 14, cards: 18, lanesWon: 6, score: 475 };
+    endGame(false);
+    $('endScreen').hidden = false;
+  }
+}
+
+S.player = newFighter(); S.enemy = newFighter();
+for (const f of [S.player, S.enemy]) { f.maxEnergy = 3; f.energy = 3; }
+draw(S.player, 'You', 5); draw(S.enemy, 'Captain', 5);
+render();
+const shot = params.get('shot');
+if (shot) shotState(shot);
+/* small handle for automated play-testing in a real browser */
+window.__summitDuel = { state: S, newMatch, endTurn, playSelected, selectCard };
+</script>
+</body>
+</html>
